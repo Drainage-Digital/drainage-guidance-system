@@ -841,4 +841,1419 @@
         ];
 
         const DEFAULT_DIRECTORATES = [
-            { id: "dir_1", regionId: "إ
+            { id: "dir_1", regionId: "إقليم شرق الدلتا", name: "إدارة صرف جنوب الشرقية", isActive: true },
+            { id: "dir_2", regionId: "إقليم شرق الدلتا", name: "إدارة صرف شمال الشرقية", isActive: true },
+            { id: "dir_3", regionId: "إقليم شرق الدلتا", name: "إدارة صرف جنوب الدقهلية", isActive: true },
+            { id: "dir_4", regionId: "إقليم وسط الدلتا", name: "إدارة صرف الغربية", isActive: true },
+            { id: "dir_5", regionId: "إقليم وسط الدلتا", name: "إدارة صرف كفر الشيخ", isActive: true },
+            { id: "dir_6", regionId: "إقليم غرب الدلتا", name: "إدارة صرف شمال البحيرة", isActive: true },
+            { id: "dir_7", regionId: "إقليم القناة وسيناء", name: "إدارة صرف الإسماعيلية", isActive: true },
+            { id: "dir_8", regionId: "إقليم القناة وسيناء", name: "إدارة صرف السويس", isActive: true },
+            { id: "dir_9", regionId: "إقليم القناة وسيناء", name: "إدارة صرف بورسعيد وشمال سيناء", isActive: true },
+            { id: "dir_10", regionId: "إقليم مصر الوسطى", name: "إدارة صرف بني سويف", isActive: true },
+            { id: "dir_11", regionId: "إقليم مصر العليا", name: "إدارة صرف قنا", isActive: true }
+        ];
+
+        const DEFAULT_ENGINEERINGS = [
+            { id: "eng_1", dirId: "dir_1", name: "هندسة صرف بلبيس", isActive: true },
+            { id: "eng_2", dirId: "dir_1", name: "هندسة صرف منيا القمح", isActive: true },
+            { id: "eng_3", dirId: "dir_7", name: "هندسة صرف الإسماعيلية", isActive: true },
+            { id: "eng_4", dirId: "dir_7", name: "هندسة صرف القنطرة", isActive: true },
+            { id: "eng_5", dirId: "dir_8", name: "هندسة صرف السويس", isActive: true }
+        ];
+
+        const DEFAULT_CATEGORIES = [
+            { id: "cat_1", name: "ندوات إرشادية وتوعوية", monthlyTarget: 45, isActive: true },
+            { id: "cat_2", name: "لقاءات حقلية مع المنتفعين", monthlyTarget: 40, isActive: true },
+            { id: "cat_3", name: "زيارات ميدانية ومتابعة شبكات الصرف", monthlyTarget: 35, isActive: true },
+            { id: "cat_4", name: "تشكيل وتفعيل روابط مستخدمي المياه", monthlyTarget: 20, isActive: true },
+            { id: "cat_5", name: "حملات توعية للحفاظ على المجاري المائية", monthlyTarget: 15, isActive: true }
+        ];
+
+        const DEFAULT_USERS = [
+            {
+                id: "usr_admin",
+                fullName: "مدير الإدارة العامة لإرشاد الصرف",
+                username: "admin",
+                passwordHash: "Admin@2026",
+                role: "central_admin",
+                regionId: "",
+                dirId: "",
+                isActive: true
+            },
+            {
+                id: "usr_canal_rev",
+                fullName: "مسؤول إرشاد إقليم القناة وسيناء",
+                username: "canal_sinai",
+                passwordHash: "123456",
+                role: "region_reviewer",
+                regionId: "إقليم القناة وسيناء",
+                dirId: "",
+                isActive: true
+            },
+            {
+                id: "usr_ismailia",
+                fullName: "مهندس إرشاد صرف الإسماعيلية",
+                username: "ismailia",
+                passwordHash: "123456",
+                role: "directorate_user",
+                regionId: "إقليم القناة وسيناء",
+                dirId: "dir_7",
+                isActive: true
+            }
+        ];
+
+        function normalizeRegionName(name) {
+            const clean = String(name || "").trim();
+            if (clean === "إقليم سيناء" || clean === "سيناء" || clean === "القناة وسيناء") {
+                return "إقليم القناة وسيناء";
+            }
+            return clean;
+        }
+
+        // حالة التطبيق
+        let state = {
+            currentUser: null,
+            gasUrl: localStorage.getItem("drainage_gas_url") || DEFAULT_GAS_URL,
+            users: JSON.parse(localStorage.getItem("drainage_users") || "null") || DEFAULT_USERS,
+            directorates: JSON.parse(localStorage.getItem("drainage_directorates") || "null") || DEFAULT_DIRECTORATES,
+            engineerings: JSON.parse(localStorage.getItem("drainage_engineerings") || "null") || DEFAULT_ENGINEERINGS,
+            categories: JSON.parse(localStorage.getItem("drainage_categories") || "null") || DEFAULT_CATEGORIES,
+            targets: JSON.parse(localStorage.getItem("drainage_targets") || "null") || DEFAULT_TARGETS,
+            activities: JSON.parse(localStorage.getItem("drainage_activities") || "null") || [],
+            selectedImages: []
+        };
+
+        // توحيد أسماء الأقاليم في البيانات المخزنة محليًا
+        function sanitizeStateRegions() {
+            state.users = state.users.map(u => ({ ...u, regionId: normalizeRegionName(u.regionId) }));
+            state.directorates = state.directorates.map(d => ({ ...d, regionId: normalizeRegionName(d.regionId) }));
+            state.targets = state.targets.map(t => ({ ...t, regionId: normalizeRegionName(t.regionId) }));
+            state.activities = state.activities.map(a => ({ ...a, regionId: normalizeRegionName(a.regionId) }));
+        }
+
+        function saveStateToLocal() {
+            sanitizeStateRegions();
+            localStorage.setItem("drainage_users", JSON.stringify(state.users));
+            localStorage.setItem("drainage_directorates", JSON.stringify(state.directorates));
+            localStorage.setItem("drainage_engineerings", JSON.stringify(state.engineerings));
+            localStorage.setItem("drainage_categories", JSON.stringify(state.categories));
+            localStorage.setItem("drainage_targets", JSON.stringify(state.targets));
+            localStorage.setItem("drainage_activities", JSON.stringify(state.activities));
+        }
+
+        // زر الطباعة المباشر
+        function printDashboardReport() {
+            window.print();
+        }
+
+        // =========================================================================
+        // 2. التنبيهات والنوافذ التفاعلية
+        // =========================================================================
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            const colors = {
+                success: "bg-emerald-600 text-white",
+                error: "bg-rose-600 text-white",
+                warning: "bg-amber-600 text-white",
+                info: "bg-water-800 text-white"
+            };
+            const el = document.createElement("div");
+            el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center justify-between pointer-events-auto transition-all`;
+            el.innerHTML = `<span>${message}</span>`;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        let confirmCallback = null;
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById("confirm-title").textContent = title;
+            document.getElementById("confirm-message").textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById("confirm-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+        function closeConfirmModal() {
+            const modal = document.getElementById("confirm-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            confirmCallback = null;
+        }
+        document.getElementById("confirm-action-btn").addEventListener("click", () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        function toggleForgotPasswordInfo() {
+            document.getElementById("forgot-password-box").classList.toggle("hidden");
+        }
+
+        function toggleSidebar() {
+            const sb = document.getElementById("sidebar");
+            sb.classList.toggle("translate-x-full");
+        }
+
+        // نافذة الربط المباشر مع Google Sheets
+        function openSheetsModal() {
+            document.getElementById("modal-gas-url-input").value = state.gasUrl || "";
+            const modal = document.getElementById("sheets-link-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        }
+
+        function closeSheetsModal() {
+            const modal = document.getElementById("sheets-link-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        async function saveAndConnectSheetsFromModal() {
+            const url = document.getElementById("modal-gas-url-input").value.trim();
+            if (!url) {
+                showToast("يرجى لصق رابط Google Apps Script أولًا", "warning");
+                return;
+            }
+            state.gasUrl = url;
+            localStorage.setItem("drainage_gas_url", url);
+            const loginInput = document.getElementById("login-gas-url");
+            if (loginInput) loginInput.value = url;
+            closeSheetsModal();
+            showToast("جاري الاتصال والمزامنة مع Google Sheets...", "info");
+            await syncWithGoogleSheets(false);
+        }
+
+        // الباركود (QR Code)
+        function openQrModal() {
+            const modal = document.getElementById("qr-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            const url = window.location.href;
+            document.getElementById("site-share-url").value = url;
+            const container = document.getElementById("qrcode-canvas-container");
+            container.innerHTML = "";
+            if (typeof QRCode !== "undefined") {
+                new QRCode(container, { text: url, width: 160, height: 160, colorDark: "#0c4a6e", colorLight: "#ffffff" });
+            }
+        }
+        function closeQrModal() {
+            const modal = document.getElementById("qr-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+        function copySiteUrl() {
+            const input = document.getElementById("site-share-url");
+            input.select();
+            document.execCommand("copy");
+            showToast("تم نسخ رابط المنظومة بنجاح", "success");
+        }
+        function downloadQrCodeImage() {
+            const canvas = document.querySelector("#qrcode-canvas-container canvas");
+            if (!canvas) return;
+            const link = document.createElement("a");
+            link.download = "drainage-guidance-qr.png";
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+        }
+
+        // =========================================================================
+        // 3. تسجيل الدخول والصلاحيات
+        // =========================================================================
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById("login-username").value.trim();
+            const password = document.getElementById("login-password").value.trim();
+            const gasInput = document.getElementById("login-gas-url").value.trim();
+
+            if (gasInput) {
+                state.gasUrl = gasInput;
+                localStorage.setItem("drainage_gas_url", gasInput);
+            }
+
+            if (state.gasUrl) {
+                const btn = document.getElementById("login-submit-btn");
+                btn.disabled = true;
+                await syncWithGoogleSheets(true);
+                btn.disabled = false;
+            }
+
+            let user = state.users.find(u =>
+                String(u.username || "").trim().toLowerCase() === username.toLowerCase() &&
+                String(u.passwordHash || "").trim() === password &&
+                u.isActive !== false
+            );
+
+            if (!user && username.toLowerCase() === "admin" && password === "Admin@2026") {
+                user = DEFAULT_USERS[0];
+            }
+
+            if (!user) {
+                showToast("اسم المستخدم أو كلمة المرور غير صحيحة", "error");
+                return;
+            }
+
+            const activeSessionUser = { ...user, regionId: normalizeRegionName(user.regionId) };
+            state.currentUser = activeSessionUser;
+            try {
+                sessionStorage.setItem("drainage_session_user", JSON.stringify(activeSessionUser));
+            } catch (err) {
+                console.warn("Session storage fallback:", err);
+            }
+            initAuthenticatedApp();
+            showToast(`مرحبًا بك، ${activeSessionUser.fullName}`, "success");
+        }
+
+        function logoutUser() {
+            state.currentUser = null;
+            try {
+                sessionStorage.removeItem("drainage_session_user");
+            } catch (err) {
+                console.warn("Session storage clear fallback:", err);
+            }
+            document.getElementById("app-shell").classList.add("hidden");
+            document.getElementById("login-screen").classList.remove("hidden");
+        }
+
+        function getRoleArabicName(role) {
+            const map = {
+                central_admin: "مدير عام / مسؤول مركزي",
+                region_reviewer: "مسؤول مراجعة إقليم",
+                directorate_user: "مستخدم إدارة عامة"
+            };
+            return map[role] || role;
+        }
+
+        function initAuthenticatedApp() {
+            sanitizeStateRegions();
+            const u = state.currentUser;
+            document.getElementById("login-screen").classList.add("hidden");
+            document.getElementById("app-shell").classList.remove("hidden");
+
+            document.getElementById("sidebar-user-name").textContent = u.fullName;
+            document.getElementById("sidebar-role-badge").textContent = getRoleArabicName(u.role);
+
+            let scopeText = "كافة أقاليم وإدارات الهيئة";
+            if (u.role === "region_reviewer") scopeText = u.regionId;
+            if (u.role === "directorate_user") {
+                const dir = state.directorates.find(d => d.id === u.dirId);
+                scopeText = `${u.regionId} - ${dir ? dir.name : ""}`;
+            }
+            document.getElementById("sidebar-user-scope").textContent = scopeText;
+
+            const todayStr = new Date().toLocaleDateString("ar-EG", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+            document.getElementById("current-date-display").textContent = todayStr;
+
+            buildSidebarNavigation();
+            populateAllDropdowns();
+            setupDefaultFormValues();
+            switchTab("dashboard");
+            if (state.gasUrl) syncWithGoogleSheets(true);
+        }
+
+        function buildSidebarNavigation() {
+            const role = state.currentUser.role;
+            const navItems = [
+                { id: "dashboard", label: "لوحة المتابعة والمؤشرات", icon: "layout-dashboard", roles: ["central_admin", "region_reviewer", "directorate_user"] },
+                { id: "register", label: "تسجيل نشاط جديد", icon: "plus-circle", roles: ["central_admin", "region_reviewer", "directorate_user"] },
+                { id: "activities-log", label: "سجل الأنشطة", icon: "list-checks", roles: ["central_admin", "region_reviewer", "directorate_user"] },
+                { id: "review", label: "مراجعة واعتماد الأنشطة", icon: "check-square", roles: ["central_admin", "region_reviewer"] },
+                { id: "report", label: "التقرير الرسمي والطباعة", icon: "file-text", roles: ["central_admin", "region_reviewer", "directorate_user"] },
+                { id: "gallery", label: "أرشيف الصور الميدانية", icon: "images", roles: ["central_admin", "region_reviewer", "directorate_user"] },
+                { id: "structure", label: "الهيكل التنظيمي", icon: "network", roles: ["central_admin", "region_reviewer", "directorate_user"] },
+                { id: "admin", label: "إدارة المستخدمين والمستهدفات", icon: "settings", roles: ["central_admin"] }
+            ];
+
+            const navContainer = document.getElementById("sidebar-nav-links");
+            navContainer.innerHTML = navItems
+                .filter(item => item.roles.includes(role))
+                .map(item => `
+                    <button onclick="switchTab('${item.id}')" id="nav-btn-${item.id}" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-water-100 hover:bg-water-800/80 transition">
+                        <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                        <span>${item.label}</span>
+                    </button>
+                `).join("");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll(".tab-section").forEach(sec => sec.classList.add("hidden"));
+            document.querySelectorAll(".nav-btn").forEach(btn => btn.classList.remove("bg-water-700", "text-white", "shadow"));
+
+            const activeSec = document.getElementById(`tab-${tabId}`);
+            if (activeSec) activeSec.classList.remove("hidden");
+
+            const activeBtn = document.getElementById(`nav-btn-${tabId}`);
+            if (activeBtn) activeBtn.classList.add("bg-water-700", "text-white", "shadow");
+
+            const titles = {
+                dashboard: ["لوحة المتابعة والمؤشرات", "نظرة شاملة على الأداء وتوزيع الأنشطة ونسب تحقيق المستهدف"],
+                register: ["تسجيل نشاط إرشادي", "إدخال بيانات النشاط اليومي وإرفاق التوثيق المصور"],
+                "activities-log": ["سجل الأنشطة", "متابعة كافة الأنشطة وحالات المراجعة والاعتماد"],
+                review: ["مراجعة واعتماد الأنشطة", "تدقيق الأنشطة الواردة من الإدارات واعتمادها أو إعادتها للتصحيح"],
+                report: ["التقرير الرسمي والطباعة", "إصدار وطباعة التقارير الدورية شاملة توزيع الأقاليم والأنشطة"],
+                gallery: ["أرشيف الصور الميدانية", "معرض التوثيق المصور لأنشطة إرشاد الصرف"],
+                structure: ["الهيكل التنظيمي", "استعراض وإدارة وتعديل وحذف الأقاليم والإدارات والهندسات"],
+                admin: ["إدارة المنظومة", "إدارة حسابات المستخدمين والمستهدفات الشهرية والتصنيفات"]
+            };
+            if (titles[tabId]) {
+                document.getElementById("page-title").textContent = titles[tabId][0];
+                document.getElementById("page-subtitle").textContent = titles[tabId][1];
+            }
+
+            if (tabId === "dashboard") renderDashboard();
+            if (tabId === "activities-log") renderActivitiesLogTable();
+            if (tabId === "review") renderReviewTable();
+            if (tabId === "report") generateOfficialReport();
+            if (tabId === "gallery") renderGallery();
+            if (tabId === "structure") renderStructureSection();
+            if (tabId === "admin") renderAdminSection();
+
+            const sb = document.getElementById("sidebar");
+            if (!sb.classList.contains("translate-x-full") && window.innerWidth < 1024) {
+                sb.classList.add("translate-x-full");
+            }
+        }
+
+        // =========================================================================
+        // 4. القوائم المنسدلة ونطاق الصلاحيات
+        // =========================================================================
+        function getScopedActivities() {
+            const u = state.currentUser;
+            if (!u) return [];
+            if (u.role === "central_admin") return state.activities;
+            if (u.role === "region_reviewer") return state.activities.filter(a => normalizeRegionName(a.regionId) === u.regionId);
+            return state.activities.filter(a => a.dirId === u.dirId);
+        }
+
+        function populateAllDropdowns() {
+            const regionSelects = ["act-region", "rep-filter-region", "gal-filter-region", "usr-region", "struct-dir-region"];
+            regionSelects.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const hasAllOption = id !== "act-region" && id !== "usr-region";
+                el.innerHTML = (hasAllOption ? `<option value="">جميع الأقاليم</option>` : "") +
+                    DEFAULT_REGIONS.map(r => `<option value="${r}">${r}</option>`).join("");
+            });
+
+            const activeCats = state.categories.filter(c => c.isActive !== false);
+            const actCatEl = document.getElementById("act-category");
+            if (actCatEl) {
+                actCatEl.innerHTML = activeCats.map(c => `<option value="${c.name}">${c.name}</option>`).join("");
+            }
+            const logCatEl = document.getElementById("log-filter-category");
+            if (logCatEl) {
+                logCatEl.innerHTML = `<option value="">كل التصنيفات</option>` + activeCats.map(c => `<option value="${c.name}">${c.name}</option>`).join("");
+            }
+
+            const logEngEl = document.getElementById("log-filter-eng");
+            if (logEngEl) {
+                logEngEl.innerHTML = `<option value="">كل الهندسات</option>` + state.engineerings.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
+            }
+
+            const structEngDirEl = document.getElementById("struct-eng-dir");
+            if (structEngDirEl) {
+                structEngDirEl.innerHTML = state.directorates.map(d => `<option value="${d.id}">${normalizeRegionName(d.regionId)} - ${d.name}</option>`).join("");
+            }
+        }
+
+        function populateDirectoratesDropdown(regionSelectId, dirSelectId, engSelectId = null) {
+            const regEl = document.getElementById(regionSelectId);
+            const dirEl = document.getElementById(dirSelectId);
+            if (!regEl || !dirEl) return;
+
+            const selectedReg = normalizeRegionName(regEl.value);
+            const filteredDirs = state.directorates.filter(d => d.isActive !== false && normalizeRegionName(d.regionId) === selectedReg);
+            dirEl.innerHTML = `<option value="">-- اختر الإدارة --</option>` +
+                filteredDirs.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
+
+            if (engSelectId) {
+                const engEl = document.getElementById(engSelectId);
+                if (engEl) engEl.innerHTML = `<option value="">-- على مستوى الإدارة / اختر الهندسة --</option>`;
+            }
+        }
+
+        function populateEngineeringsDropdown(dirSelectId, engSelectId) {
+            const dirEl = document.getElementById(dirSelectId);
+            const engEl = document.getElementById(engSelectId);
+            if (!dirEl || !engEl) return;
+
+            const selectedDir = dirEl.value;
+            const filteredEngs = state.engineerings.filter(e => e.isActive !== false && e.dirId === selectedDir);
+            engEl.innerHTML = `<option value="">-- على مستوى الإدارة / اختر الهندسة --</option>` +
+                filteredEngs.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
+        }
+
+        function setupDefaultFormValues() {
+            const dateInput = document.getElementById("act-date");
+            if (dateInput && !dateInput.value) {
+                dateInput.value = new Date().toISOString().slice(0, 10);
+            }
+
+            const u = state.currentUser;
+            if (!u) return;
+            const regEl = document.getElementById("act-region");
+            const dirEl = document.getElementById("act-directorate");
+            if (!regEl || !dirEl) return;
+
+            if (u.role === "central_admin") {
+                regEl.disabled = false;
+                dirEl.disabled = false;
+                if (!regEl.value) {
+                    regEl.value = DEFAULT_REGIONS[0];
+                    populateDirectoratesDropdown("act-region", "act-directorate", "act-engineering");
+                }
+            } else if (u.role === "region_reviewer") {
+                regEl.value = normalizeRegionName(u.regionId);
+                regEl.disabled = true;
+                dirEl.disabled = false;
+                populateDirectoratesDropdown("act-region", "act-directorate", "act-engineering");
+            } else {
+                regEl.value = normalizeRegionName(u.regionId);
+                regEl.disabled = true;
+                populateDirectoratesDropdown("act-region", "act-directorate", "act-engineering");
+                dirEl.value = u.dirId || "";
+                dirEl.disabled = true;
+                populateEngineeringsDropdown("act-directorate", "act-engineering");
+            }
+        }
+
+        // =========================================================================
+        // 5. لوحة التحكم + توزيع الأنشطة ومؤشر تحقيق المستهدف حسب النشاط
+        // =========================================================================
+        let regionChartInstance = null;
+
+        function renderDashboard() {
+            const container = document.getElementById("dashboard-dynamic-content");
+            const scoped = getScopedActivities();
+            const currentMonth = new Date().toISOString().slice(0, 7);
+            const monthActivities = scoped.filter(a => String(a.date || "").startsWith(currentMonth) && a.reportType !== "sent_no_activity");
+
+            const totalExecuted = monthActivities.length;
+            const approvedCount = monthActivities.filter(a => a.workflowStatus === "approved").length;
+            const pendingCount = monthActivities.filter(a => a.workflowStatus === "pending_review" || a.workflowStatus === "resubmitted").length;
+            const totalBeneficiaries = monthActivities.reduce((sum, a) => sum + (Number(a.beneficiaries) || 0), 0);
+
+            let totalTarget = 0;
+            if (state.currentUser.role === "central_admin") {
+                totalTarget = state.targets.reduce((s, t) => s + (Number(t.monthlyTarget) || 0), 0);
+            } else {
+                const regTarget = state.targets.find(t => normalizeRegionName(t.regionId) === state.currentUser.regionId);
+                totalTarget = regTarget ? Number(regTarget.monthlyTarget) : 20;
+            }
+            const achievementPct = totalTarget > 0 ? Math.round((totalExecuted / totalTarget) * 100) : 0;
+
+            container.innerHTML = `
+                <!-- بطاقات المؤشرات الرئيسية -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm print-area">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">الأنشطة المنفذة (الشهر الحالي)</span>
+                            <span class="w-9 h-9 rounded-xl bg-water-50 text-water-700 flex items-center justify-center"><i data-lucide="activity" class="w-5 h-5"></i></span>
+                        </div>
+                        <p class="text-3xl font-extrabold text-slate-900 mt-2">${totalExecuted}</p>
+                        <p class="text-[11px] text-slate-500 mt-1">المستهدف الشهري: <strong>${totalTarget}</strong> نشاط</p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm print-area">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">مؤشر تحقيق المستهدف</span>
+                            <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center"><i data-lucide="target" class="w-5 h-5"></i></span>
+                        </div>
+                        <p class="text-3xl font-extrabold ${achievementPct >= 100 ? 'text-emerald-600' : 'text-water-700'} mt-2">${achievementPct}%</p>
+                        <div class="w-full h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                            <div class="h-full ${achievementPct >= 100 ? 'bg-emerald-500' : 'bg-water-600'}" style="width: ${Math.min(100, achievementPct)}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm print-area">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">إجمالي المستفيدين</span>
+                            <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center"><i data-lucide="users" class="w-5 h-5"></i></span>
+                        </div>
+                        <p class="text-3xl font-extrabold text-slate-900 mt-2">${totalBeneficiaries.toLocaleString("ar-EG")}</p>
+                        <p class="text-[11px] text-slate-500 mt-1">منتفع ومشارك في الأنشطة</p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm print-area">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">حالة الاعتماد والمراجعة</span>
+                            <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-5 h-5"></i></span>
+                        </div>
+                        <p class="text-3xl font-extrabold text-sky-700 mt-2">${approvedCount}</p>
+                        <p class="text-[11px] text-slate-500 mt-1">معتمد | بانتظار المراجعة: <strong>${pendingCount}</strong></p>
+                    </div>
+                </div>
+
+                <!-- توزيع الأنشطة ومؤشر تحقيق المستهدف حسب كل نشاط -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm print-area">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">توزيع الأنشطة ومؤشر تحقيق المستهدف حسب نوع النشاط</h3>
+                            <p class="text-xs text-slate-500">يوضح حصة كل نشاط من الإجمالي ونسبة إنجاز المستهدف المحدد له</p>
+                        </div>
+                    </div>
+                    <div id="dashboardCategoryPerformanceContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+
+                <!-- الرسم البياني للأقاليم -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm print-area">
+                    <h3 class="text-base font-bold text-slate-800 mb-4">مقارنة الأنشطة المنفذة مقابل المستهدف على مستوى الأقاليم</h3>
+                    <div class="h-72">
+                        <canvas id="regionsPerformanceChart"></canvas>
+                    </div>
+                </div>
+            `;
+
+            renderActivityCategoryPerformance(monthActivities, "dashboardCategoryPerformanceContainer");
+            renderRegionsChart(monthActivities);
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        }
+
+        function renderActivityCategoryPerformance(filteredActivities, targetContainerId = "categoryPerformanceContainer") {
+            const container = document.getElementById(targetContainerId);
+            if (!container) return;
+
+            const categories = (state.categories || []).filter(c => c.isActive !== false);
+            const validActivities = (filteredActivities || []).filter(a => a.reportType !== "sent_no_activity");
+            const totalActivities = validActivities.length || 1;
+
+            if (categories.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-500 text-center py-4">لا توجد تصنيفات أنشطة مسجلة بعد.</p>`;
+                return;
+            }
+
+            container.innerHTML = categories.map(cat => {
+                const catName = cat.name;
+                const count = validActivities.filter(a => String(a.category || "").trim() === String(catName).trim()).length;
+                const sharePct = validActivities.length > 0 ? Math.round((count / totalActivities) * 100) : 0;
+                const target = Number(cat.monthlyTarget) || 15;
+                const rawAchievementPct = target > 0 ? Math.round((count / target) * 100) : 0;
+                const barWidthPct = Math.min(100, rawAchievementPct);
+
+                const barColor = rawAchievementPct >= 100
+                    ? "bg-emerald-500"
+                    : rawAchievementPct >= 60
+                        ? "bg-sky-500"
+                        : "bg-amber-500";
+
+                return `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/40 print-area">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">${catName}</h4>
+                                <p class="text-xs text-slate-500">نسبة التوزيع من إجمالي الأنشطة: <span class="font-bold text-slate-800">${sharePct}%</span></p>
+                            </div>
+                            <div class="text-left">
+                                <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-800">
+                                    المنفذ: ${count} / المستهدف: ${target}
+                                </span>
+                                <span class="mr-1 inline-block px-2.5 py-1 rounded-lg text-xs font-bold ${rawAchievementPct >= 100 ? 'bg-emerald-100 text-emerald-700' : 'bg-sky-100 text-sky-700'}">
+                                    ${rawAchievementPct}%
+                                </span>
+                            </div>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200/70 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} transition-all duration-500" style="width: ${barWidthPct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderRegionsChart(activities) {
+            const ctx = document.getElementById("regionsPerformanceChart");
+            if (!ctx || typeof Chart === "undefined") return;
+            if (regionChartInstance) regionChartInstance.destroy();
+
+            const executedData = DEFAULT_REGIONS.map(r => activities.filter(a => normalizeRegionName(a.regionId) === r).length);
+            const targetData = DEFAULT_REGIONS.map(r => {
+                const t = state.targets.find(x => normalizeRegionName(x.regionId) === r);
+                return t ? Number(t.monthlyTarget) : 20;
+            });
+
+            regionChartInstance = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: DEFAULT_REGIONS,
+                    datasets: [
+                        { label: "الأنشطة المنفذة", data: executedData, backgroundColor: "#0284c7", borderRadius: 6 },
+                        { label: "المستهدف الشهري", data: targetData, backgroundColor: "#cbd5e1", borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: "top", labels: { font: { family: "Cairo" } } } },
+                    scales: {
+                        x: { ticks: { font: { family: "Cairo", size: 11 } } },
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 6. تسجيل وتعديل الأنشطة
+        // =========================================================================
+        function toggleActivityFieldsByStatus() {
+            const type = document.getElementById("act-report-type").value;
+            const wrapper = document.getElementById("activity-details-wrapper");
+            const isNoAct = type === "sent_no_activity";
+            wrapper.classList.toggle("hidden", isNoAct);
+            document.getElementById("act-title").required = !isNoAct;
+            document.getElementById("act-description").required = !isNoAct;
+        }
+
+        function analyzeSingleDescriptionWithAI() {
+            const text = document.getElementById("act-description").value;
+            const match = text.match(/(\d+)\s*(مزارع|منتفع|مشارك|مستفيد|فرد|شخص|سيدة|طالب)/);
+            if (match) {
+                document.getElementById("act-beneficiaries").value = match[1];
+                showToast(`تم استخراج عدد المستفيدين (${match[1]}) تلقائيًا`, "success");
+            } else {
+                showToast("لم يتم العثور على رقم محدد للمستفيدين في النص", "warning");
+            }
+        }
+
+        function handleImageSelection(event) {
+            const files = Array.from(event.target.files || []);
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    state.selectedImages.push({
+                        id: "img_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                        name: file.name,
+                        url: e.target.result
+                    });
+                    renderImagePreviews();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderImagePreviews() {
+            const grid = document.getElementById("image-preview-grid");
+            grid.innerHTML = state.selectedImages.map((img, idx) => `
+                <div class="relative group rounded-xl overflow-hidden border border-slate-200 aspect-square">
+                    <img src="${img.url}" class="w-full h-full object-cover">
+                    <button type="button" onclick="removeSelectedImage(${idx})" class="absolute top-1 left-1 bg-rose-600 text-white rounded-full p-1 text-xs shadow">✕</button>
+                </div>
+            `).join("");
+        }
+
+        function removeSelectedImage(idx) {
+            state.selectedImages.splice(idx, 1);
+            renderImagePreviews();
+        }
+
+        function submitActivityWithWorkflow(mode) {
+            const reportType = document.getElementById("act-report-type").value;
+            const title = document.getElementById("act-title").value.trim();
+            const desc = document.getElementById("act-description").value.trim();
+
+            if (reportType === "sent_with_activity" && (!title || !desc)) {
+                showToast("يرجى إدخال عنوان النشاط والوصف التفصيلي", "error");
+                return;
+            }
+
+            const editId = document.getElementById("edit-activity-id").value;
+            const prevStatus = document.getElementById("edit-activity-prev-status").value;
+            let workflowStatus = mode === "draft" ? "draft" : (prevStatus === "returned" ? "resubmitted" : "pending_review");
+
+            if (state.currentUser.role === "central_admin" && mode === "submit") {
+                workflowStatus = "approved";
+            }
+
+            const activityObj = {
+                id: editId || "act_" + Date.now(),
+                date: document.getElementById("act-date").value,
+                regionId: normalizeRegionName(document.getElementById("act-region").value),
+                dirId: document.getElementById("act-directorate").value,
+                engId: document.getElementById("act-engineering").value,
+                reportType,
+                title: reportType === "sent_no_activity" ? "بيان بعدم وجود أنشطة" : title,
+                description: reportType === "sent_no_activity" ? "لا توجد أنشطة منفذة في هذا التاريخ." : desc,
+                category: reportType === "sent_no_activity" ? "" : document.getElementById("act-category").value,
+                beneficiaries: document.getElementById("act-beneficiaries").value ? Number(document.getElementById("act-beneficiaries").value) : null,
+                notes: document.getElementById("act-notes").value.trim(),
+                workflowStatus,
+                reviewNotes: "",
+                images: [...state.selectedImages],
+                createdBy: state.currentUser.fullName,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+
+            const idx = state.activities.findIndex(a => a.id === activityObj.id);
+            if (idx >= 0) state.activities[idx] = activityObj;
+            else state.activities.unshift(activityObj);
+
+            saveStateToLocal();
+            pushToGoogleSheets("saveActivity", activityObj);
+            resetActivityForm();
+            showToast(mode === "draft" ? "تم حفظ النشاط كمسودة" : "تم إرسال النشاط للمراجعة بنجاح", "success");
+            switchTab("activities-log");
+        }
+
+        function resetActivityForm() {
+            document.getElementById("activity-form").reset();
+            document.getElementById("edit-activity-id").value = "";
+            document.getElementById("edit-activity-prev-status").value = "";
+            document.getElementById("form-mode-title").textContent = "تسجيل نشاط جديد";
+            document.getElementById("cancel-edit-btn").classList.add("hidden");
+            document.getElementById("correction-notes-banner").classList.add("hidden");
+            state.selectedImages = [];
+            renderImagePreviews();
+            toggleActivityFieldsByStatus();
+            setupDefaultFormValues();
+        }
+
+        function editActivity(id) {
+            const act = state.activities.find(a => a.id === id);
+            if (!act) return;
+            switchTab("register");
+            document.getElementById("edit-activity-id").value = act.id;
+            document.getElementById("edit-activity-prev-status").value = act.workflowStatus;
+            document.getElementById("form-mode-title").textContent = "تعديل بيانات النشاط";
+            document.getElementById("cancel-edit-btn").classList.remove("hidden");
+
+            document.getElementById("act-region").value = normalizeRegionName(act.regionId);
+            populateDirectoratesDropdown("act-region", "act-directorate", "act-engineering");
+            document.getElementById("act-directorate").value = act.dirId;
+            populateEngineeringsDropdown("act-directorate", "act-engineering");
+            document.getElementById("act-engineering").value = act.engId || "";
+            document.getElementById("act-date").value = act.date;
+            document.getElementById("act-report-type").value = act.reportType;
+            toggleActivityFieldsByStatus();
+
+            document.getElementById("act-category").value = act.category;
+            document.getElementById("act-title").value = act.title;
+            document.getElementById("act-description").value = act.description;
+            document.getElementById("act-beneficiaries").value = act.beneficiaries || "";
+            document.getElementById("act-notes").value = act.notes || "";
+            state.selectedImages = [...(act.images || [])];
+            renderImagePreviews();
+
+            if (act.workflowStatus === "returned" && act.reviewNotes) {
+                document.getElementById("correction-notes-banner").classList.remove("hidden");
+                document.getElementById("correction-notes-text").textContent = act.reviewNotes;
+            }
+        }
+
+        function deleteActivity(id) {
+            openConfirmModal("حذف النشاط", "هل أنت متأكد من حذف هذا النشاط نهائيًا؟", () => {
+                state.activities = state.activities.filter(a => a.id !== id);
+                saveStateToLocal();
+                pushToGoogleSheets("deleteActivity", { id });
+                renderActivitiesLogTable();
+                showToast("تم حذف النشاط", "info");
+            });
+        }
+
+        // =========================================================================
+        // 7. سجل الأنشطة وشاشة المراجعة
+        // =========================================================================
+        function getStatusBadge(status) {
+            const map = {
+                draft: `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">مسودة</span>`,
+                pending_review: `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">قيد المراجعة</span>`,
+                returned: `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">معاد للتصحيح</span>`,
+                resubmitted: `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">أعيد إرساله</span>`,
+                approved: `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">معتمد</span>`
+            };
+            return map[status] || status;
+        }
+
+        function renderActivitiesLogTable() {
+            const tbody = document.getElementById("activities-log-tbody");
+            const dateF = document.getElementById("log-filter-date").value;
+            const catF = document.getElementById("log-filter-category").value;
+            const engF = document.getElementById("log-filter-eng").value;
+            const statusF = document.getElementById("log-filter-status").value;
+            const searchF = document.getElementById("log-filter-search").value.trim().toLowerCase();
+
+            const list = getScopedActivities().filter(a => {
+                if (dateF && a.date !== dateF) return false;
+                if (catF && a.category !== catF) return false;
+                if (engF && a.engId !== engF) return false;
+                if (statusF && a.workflowStatus !== statusF) return false;
+                if (searchF && !`${a.title} ${a.description}`.toLowerCase().includes(searchF)) return false;
+                return true;
+            });
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">لا توجد أنشطة مطابقة لمعايير البحث</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(a => {
+                const dir = state.directorates.find(d => d.id === a.dirId);
+                const eng = state.engineerings.find(e => e.id === a.engId);
+                const canEdit = state.currentUser.role === "central_admin" || a.workflowStatus !== "approved";
+                return `
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="py-3 px-4 text-xs font-bold whitespace-nowrap">${a.date}</td>
+                        <td class="py-3 px-4 text-xs">
+                            <span class="font-bold text-water-900 block">${normalizeRegionName(a.regionId)}</span>
+                            <span class="text-slate-600">${dir ? dir.name : ""} ${eng ? `- ${eng.name}` : ""}</span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <p class="font-bold text-slate-800 text-xs">${a.title}</p>
+                            <span class="text-[11px] text-slate-500">${a.category || "بيان يومي"}</span>
+                        </td>
+                        <td class="py-3 px-4">${getStatusBadge(a.workflowStatus)}</td>
+                        <td class="py-3 px-4 text-xs font-bold text-slate-600">${(a.images || []).length} صورة</td>
+                        <td class="py-3 px-4 text-center no-print">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="openReviewModal('${a.id}')" class="p-1.5 text-water-700 hover:bg-water-50 rounded-lg" title="عرض"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                                ${canEdit ? `<button onclick="editActivity('${a.id}')" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg" title="تعديل"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : ""}
+                                ${canEdit ? `<button onclick="deleteActivity('${a.id}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg" title="حذف"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ""}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        }
+
+        function renderReviewTable() {
+            const tbody = document.getElementById("review-tbody");
+            const filter = document.getElementById("rev-filter-status").value;
+            const list = getScopedActivities().filter(a => {
+                if (filter === "pending_all") return a.workflowStatus === "pending_review" || a.workflowStatus === "resubmitted";
+                if (filter) return a.workflowStatus === filter;
+                return true;
+            });
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">لا توجد أنشطة في هذه القائمة</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(a => {
+                const dir = state.directorates.find(d => d.id === a.dirId);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 text-xs font-bold">${a.date}</td>
+                        <td class="py-3 px-4 text-xs">${dir ? dir.name : a.regionId}</td>
+                        <td class="py-3 px-4 text-xs font-bold text-slate-800">${a.title}</td>
+                        <td class="py-3 px-4">${getStatusBadge(a.workflowStatus)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="openReviewModal('${a.id}')" class="px-3 py-1.5 bg-water-700 hover:bg-water-800 text-white rounded-xl text-xs font-bold">فحص ومراجعة</button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function openReviewModal(id) {
+            const act = state.activities.find(a => a.id === id);
+            if (!act) return;
+            const dir = state.directorates.find(d => d.id === act.dirId);
+            document.getElementById("rev-modal-subtitle").textContent = `${normalizeRegionName(act.regionId)} - ${dir ? dir.name : ""} | ${act.date}`;
+
+            document.getElementById("rev-modal-body").innerHTML = `
+                <div class="space-y-3 text-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-water-800">${act.category || "بيان يومي"}</span>
+                        ${getStatusBadge(act.workflowStatus)}
+                    </div>
+                    <h4 class="font-extrabold text-base text-slate-900">${act.title}</h4>
+                    <p class="text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100">${act.description}</p>
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 bg-slate-50 rounded-xl"><strong>عدد المستفيدين:</strong> ${act.beneficiaries ?? "غير محدد"}</div>
+                        <div class="p-3 bg-slate-50 rounded-xl"><strong>مسجل البيان:</strong> ${act.createdBy || "--"}</div>
+                    </div>
+                    ${(act.images && act.images.length > 0) ? `
+                        <div>
+                            <p class="text-xs font-bold text-slate-700 mb-2">الصور المرفقة (${act.images.length}):</p>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                ${act.images.map(img => `<img src="${img.url}" class="rounded-xl border border-slate-200 w-full h-36 object-cover">`).join("")}
+                            </div>
+                        </div>
+                    ` : ""}
+                    ${(state.currentUser.role !== "directorate_user") ? `
+                        <div class="pt-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات المراجعة (تُكتب في حال الإعادة للتصحيح):</label>
+                            <textarea id="modal-review-notes" rows="2" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs" placeholder="اكتب ملاحظاتك هنا...">${act.reviewNotes || ""}</textarea>
+                        </div>
+                    ` : ""}
+                </div>
+            `;
+
+            const footer = document.getElementById("rev-modal-footer");
+            if (state.currentUser.role !== "directorate_user") {
+                footer.innerHTML = `
+                    <button onclick="closeReviewModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">إغلاق</button>
+                    <div class="flex gap-2">
+                        <button onclick="processActivityDecision('${act.id}', 'returned')" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">إعادة للتصحيح</button>
+                        <button onclick="processActivityDecision('${act.id}', 'approved')" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">اعتماد النشاط</button>
+                    </div>
+                `;
+            } else {
+                footer.innerHTML = `<button onclick="closeReviewModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-water-700 text-white">إغلاق</button>`;
+            }
+
+            const modal = document.getElementById("review-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeReviewModal() {
+            const modal = document.getElementById("review-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function processActivityDecision(id, status) {
+            const act = state.activities.find(a => a.id === id);
+            if (!act) return;
+            const notesEl = document.getElementById("modal-review-notes");
+            const notes = notesEl ? notesEl.value.trim() : "";
+            if (status === "returned" && !notes) {
+                showToast("يرجى كتابة سبب الإعادة للتصحيح في خانة الملاحظات", "warning");
+                return;
+            }
+            act.workflowStatus = status;
+            act.reviewNotes = notes;
+            act.updatedAt = new Date().toISOString();
+            saveStateToLocal();
+            pushToGoogleSheets("saveActivity", act);
+            closeReviewModal();
+            renderReviewTable();
+            renderActivitiesLogTable();
+            showToast(status === "approved" ? "تم اعتماد النشاط بنجاح" : "تمت إعادة النشاط للتصحيح", "success");
+        }
+
+        // =========================================================================
+        // 8. التقرير الرسمي والطباعة وتصدير Excel
+        // =========================================================================
+        function generateOfficialReport() {
+            const monthInput = document.getElementById("rep-filter-month");
+            if (!monthInput.value) monthInput.value = new Date().toISOString().slice(0, 7);
+            const selectedMonth = monthInput.value;
+            const selectedRegion = normalizeRegionName(document.getElementById("rep-filter-region").value);
+
+            const scoped = getScopedActivities().filter(a => {
+                if (selectedMonth && !String(a.date || "").startsWith(selectedMonth)) return false;
+                if (selectedRegion && normalizeRegionName(a.regionId) !== selectedRegion) return false;
+                return a.reportType !== "sent_no_activity";
+            });
+
+            document.getElementById("rep-header-meta").textContent = `الفترة: ${selectedMonth} | النطاق: ${selectedRegion || "جميع الأقاليم"}`;
+            document.getElementById("rep-stat-activities").textContent = scoped.length;
+            document.getElementById("rep-stat-beneficiaries").textContent = scoped.reduce((s, a) => s + (Number(a.beneficiaries) || 0), 0);
+            document.getElementById("rep-stat-approved").textContent = scoped.filter(a => a.workflowStatus === "approved").length;
+            document.getElementById("rep-stat-images").textContent = scoped.reduce((s, a) => s + ((a.images || []).length), 0);
+
+            const regionsToShow = selectedRegion ? [selectedRegion] : DEFAULT_REGIONS;
+            document.getElementById("rep-regions-table").innerHTML = regionsToShow.map(reg => {
+                const regActs = scoped.filter(a => normalizeRegionName(a.regionId) === reg);
+                const activeDirs = new Set(regActs.map(a => a.dirId)).size;
+                const tObj = state.targets.find(t => normalizeRegionName(t.regionId) === reg);
+                const target = tObj ? Number(tObj.monthlyTarget) : 20;
+                const pct = target > 0 ? Math.round((regActs.length / target) * 100) : 0;
+                const bens = regActs.reduce((s, a) => s + (Number(a.beneficiaries) || 0), 0);
+
+                return `
+                    <tr class="${reg === 'إقليم القناة وسيناء' ? 'bg-sky-50/60' : ''}">
+                        <td class="border border-slate-300 p-2.5 font-bold">${reg}</td>
+                        <td class="border border-slate-300 p-2.5 text-center">${activeDirs}</td>
+                        <td class="border border-slate-300 p-2.5 text-center font-bold">${regActs.length}</td>
+                        <td class="border border-slate-300 p-2.5 text-center">${target}</td>
+                        <td class="border border-slate-300 p-2.5 text-center font-bold ${pct >= 100 ? 'text-emerald-700' : 'text-sky-700'}">${pct}%</td>
+                        <td class="border border-slate-300 p-2.5 text-center">${bens}</td>
+                    </tr>
+                `;
+            }).join("");
+
+            renderActivityCategoryPerformance(scoped, "categoryPerformanceContainer");
+
+            const detailedContainer = document.getElementById("rep-detailed-activities");
+            if (scoped.length === 0) {
+                detailedContainer.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">لا توجد أنشطة مسجلة خلال هذه الفترة.</p>`;
+            } else {
+                detailedContainer.innerHTML = scoped.map((a, idx) => {
+                    const dir = state.directorates.find(d => d.id === a.dirId);
+                    return `
+                        <div class="p-4 rounded-xl border border-slate-200 space-y-2 print-area">
+                            <div class="flex flex-wrap justify-between items-center gap-2 text-xs font-bold text-water-800">
+                                <span>${idx + 1}. ${normalizeRegionName(a.regionId)} - ${dir ? dir.name : ""}</span>
+                                <span>التاريخ: ${a.date} | التصنيف: ${a.category}</span>
+                            </div>
+                            <h4 class="font-bold text-sm text-slate-900">${a.title}</h4>
+                            <p class="text-xs text-slate-600 leading-relaxed">${a.description}</p>
+                            ${(a.images && a.images.length > 0) ? `
+                                <div class="grid grid-cols-3 gap-2 pt-2">
+                                    ${a.images.slice(0, 3).map(img => `<img src="${img.url}" class="rounded-lg border border-slate-200 h-28 w-full object-cover">`).join("")}
+                                </div>
+                            ` : ""}
+                        </div>
+                    `;
+                }).join("");
+            }
+        }
+
+        function exportReportToExcel() {
+            if (typeof XLSX === "undefined") {
+                showToast("مكتبة Excel غير متاحة حاليًا", "error");
+                return;
+            }
+            const rows = getScopedActivities().map(a => {
+                const dir = state.directorates.find(d => d.id === a.dirId);
+                return {
+                    "التاريخ": a.date,
+                    "الإقليم": normalizeRegionName(a.regionId),
+                    "الإدارة": dir ? dir.name : "",
+                    "التصنيف": a.category,
+                    "عنوان النشاط": a.title,
+                    "الوصف": a.description,
+                    "المستفيدون": a.beneficiaries || 0,
+                    "الحالة": a.workflowStatus
+                };
+            });
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "الأنشطة");
+            XLSX.writeFile(wb, "تقرير_أنشطة_إرشاد_الصرف.xlsx");
+        }
+
+        // =========================================================================
+        // 9. الهيكل التنظيمي (إضافة وتعديل وحذف) وأرشيف الصور وإدارة المنظومة
+        // =========================================================================
+        function renderStructureSection() {
+            populateAllDropdowns();
+            const container = document.getElementById("structure-tree-container");
+            if (!container) return;
+
+            container.innerHTML = DEFAULT_REGIONS.map(reg => {
+                const dirs = state.directorates.filter(d => normalizeRegionName(d.regionId) === reg);
+                return `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-3">
+                        <h4 class="font-extrabold text-sm text-water-900 border-b border-slate-100 pb-2">${reg}</h4>
+                        ${dirs.length === 0 ? `<p class="text-xs text-slate-400">لا توجد إدارات مسجلة بعد</p>` : dirs.map(d => {
+                            const engs = state.engineerings.filter(e => e.dirId === d.id);
+                            return `
+                                <div class="text-xs space-y-1.5 border-b border-slate-50 pb-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="font-bold text-slate-800">• ${d.name}</p>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <button type="button" onclick="openEditStructureModal('directorate', '${d.id}')" class="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[11px]">تعديل</button>
+                                            <button type="button" onclick="deleteStructureDirectorate('${d.id}')" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">حذف</button>
+                                        </div>
+                                    </div>
+                                    ${engs.length > 0 ? `<div class="pr-4 text-[11px] text-slate-500 space-y-1">${engs.map(e => `
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span>- ${e.name}</span>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <button type="button" onclick="openEditStructureModal('engineering', '${e.id}')" class="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[10px]">تعديل</button>
+                                                <button type="button" onclick="deleteStructureEngineering('${e.id}')" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px]">حذف</button>
+                                            </div>
+                                        </div>
+                                    `).join("")}</div>` : ""}
+                                </div>
+                            `;
+                        }).join("")}
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function openEditStructureModal(type, id) {
+            const isDir = type === "directorate";
+            const item = isDir
+                ? state.directorates.find(d => d.id === id)
+                : state.engineerings.find(e => e.id === id);
+            if (!item) return;
+
+            document.getElementById("edit-struct-type").value = type;
+            document.getElementById("edit-struct-id").value = id;
+            document.getElementById("edit-struct-modal-title").textContent = isDir ? "تعديل اسم الإدارة" : "تعديل اسم الهندسة";
+            document.getElementById("edit-struct-name-label").textContent = isDir ? "اسم الإدارة" : "اسم الهندسة";
+            document.getElementById("edit-struct-name-input").value = item.name;
+
+            const modal = document.getElementById("edit-structure-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeEditStructureModal() {
+            const modal = document.getElementById("edit-structure-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function saveStructureEdit() {
+            const type = document.getElementById("edit-struct-type").value;
+            const id = document.getElementById("edit-struct-id").value;
+            const newName = document.getElementById("edit-struct-name-input").value.trim();
+
+            if (!newName) {
+                showToast("يرجى إدخال اسم صحيح", "warning");
+                return;
+            }
+
+            if (type === "directorate") {
+                const dir = state.directorates.find(d => d.id === id);
+                if (!dir) return;
+                dir.name = newName;
+                saveStateToLocal();
+                pushToGoogleSheets("saveDirectorate", dir);
+                showToast("تم تعديل اسم الإدارة بنجاح", "success");
+            } else if (type === "engineering") {
+                const eng = state.engineerings.find(e => e.id === id);
+                if (!eng) return;
+                eng.name = newName;
+                saveStateToLocal();
+                pushToGoogleSheets("saveEngineering", eng);
+                showToast("تم تعديل اسم الهندسة بنجاح", "success");
+            }
+
+            closeEditStructureModal();
+            renderStructureSection();
+        }
+
+        function deleteStructureDirectorate(id) {
+            const dir = state.directorates.find(d => d.id === id);
+            if (!dir) return;
+            openConfirmModal(
+                "حذف الإدارة",
+                `هل أنت متأكد من حذف "${dir.name}" والهندسات التابعة لها؟`,
+                () => {
+                    state.directorates = state.directorates.filter(d => d.id !== id);
+                    state.engineerings = state.engineerings.filter(e => e.dirId !== id);
+                    saveStateToLocal();
+                    pushToGoogleSheets("deleteDirectorate", { id });
+                    renderStructureSection();
+                    showToast("تم حذف الإدارة بنجاح", "info");
+                }
+            );
+        }
+
+        function deleteStructureEngineering(id) {
+            const eng = state.engineerings.find(e => e.id === id);
+            if (!eng) return;
+            openConfirmModal(
+                "حذف الهندسة",
+                `هل أنت متأكد من حذف "${eng.name}"؟`,
+                () => {
+                    state.engineerings = state.engineerings.filter(e => e.id !== id);
+                    saveStateToLocal();
+                    pushToGoogleSheets("deleteEngineering", { id });
+                    renderStructureSection();
+                    showToast("تم حذف الهندسة بنجاح", "info");
+                }
+            );
+        }
+
+        function addStructureDirectorate() {
+            const reg = normalizeRegionName(document.getElementById("struct-dir-region").value);
+            const name = document.getElementById("struct-dir-name").value.trim();
+            if (!name) {
+                showToast("يرجى إدخال اسم الإدارة", "warning");
+                return;
+            }
+            const newDir = { id: "dir_" + Date.now(), regionId: reg, name, isActive: true };
+            state.directorates.push(newDir);
+            saveStateToLocal();
+            pushToGoogleSheets("saveDirectorate", newDir);
+            document.getElementById("struct-dir-name").value = "";
+            renderStructureSection();
+            showToast("تم إضافة الإدارة بنجاح", "success");
+        }
+
+        function addStructureEngineering() {
+            const dirId = document.getElementById("struct-eng-dir").value;
+            const name = document.getElementById("struct-eng-name").value.trim();
+            if (!dirId || !name) {
+                showToast("يرجى اختيار الإدارة وإدخال اسم الهندسة", "warning");
+                return;
+            }
+            const newEng = { id: "eng_" + Date.now(), dirId, name, isActive: true };
+            state.engineerings.push(newEng);
+            saveStateToLocal();
+            pushToGoogleSheets("saveEngineering", newEng);
+            document.getElementById("struct-eng-name").value = "";
+            renderStructureSection();
+            showToast("تم إضافة الهندسة بنجاح", "success");
+        }
+
+        function renderGallery() {
+            const regF = normalizeRegionName(document.getElementById("gal-filter-region").value);
+            const grid = document.getElementById("gallery-grid");
+            const cards = [];
+            getScopedActivities().forEach(a => {
+                if (regF && normalizeRegionName(a.regionId) !== regF) return;
+                (a.images || []).forEach(img => {
+                    cards.push({ url: img.url, title: a.title, date: a.date, region: normalizeRegionName(a.regionId) });
+                });
+            });
+
+            if (cards.length === 0) {
+                grid.innerHTML = `<p class="col-span-full text-center text-slate-400 text-xs py-8">لا توجد صور مرفقة متاحة للعرض</p>`;
+                return;
+            }
+
+            grid.innerHTML = cards.map(c => `
+                <div class="rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-sm">
+                    <img src="${c.url}" class="w-full h-44 object-cover">
+                    <div class="p-3 text-xs">
+                        <p class="font-bold text-slate-800 truncate">${c.title}</p>
+                        <p class="text-[11px] text-slate-500 mt-1">${c.region} | ${c.date}</p>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function renderAdminSection() {
+            populateAllDropdowns();
+            populateDirectoratesDropdown("usr-region", "usr-dir");
+
+            document.getElementById("targets-editor-list").innerHTML = DEFAULT_REGIONS.map(reg => {
+                const t = state.targets.find(x => normalizeRegionName(x.regionId) === reg);
+                const val = t ? t.monthlyTarget : 20;
+                return `
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-bold text-slate-700">${reg}</span>
+                        <input type="number" data-region-target="${reg}" value="${val}" class="w-24 rounded-lg border border-slate-300 px-2.5 py-1 text-center font-bold">
+                    </div>
+                `;
+            }).join("");
+
+            document.getElementById("users-list-tbody").innerHTML = state.users.map(u => {
+                const dir = state.directorates.find(d => d.id === u.dirId);
+                return `
+                    <tr>
+                        <td class="py-2.5 px-3 font-bold">${u.fullName}</td>
+                        <td class="py-2.5 px-3">${u.username}</td>
+                        <td class="py-2.5 px-3">${getRoleArabicName(u.role)}</td>
+                        <td class="py-2.5 px-3">${normalizeRegionName(u.regionId) || "مركزي"} ${dir ? `- ${dir.name}` : ""}</td>
+                        <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">نشط</span></td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function toggleUserScopeFields() {
+            const role = document.getElementById("usr-role").value;
+            document.getElementById("usr-region").disabled = role === "central_admin";
+            document.getElementById("usr-dir").disabled = role !== "directorate_user";
+        }
+
+        function saveUserForm(e) {
+            e.preventDefault();
+            const role = document.getElementById("usr-role").value;
+            const newUser = {
+                id: "usr_" + Date.now(),
+                fullName: document.getElementById("usr-fullname").value.trim(),
+                username: document.getElementById("usr-username").value.trim(),
+                passwordHash: document.getElementById("usr-password").value.trim(),
+                role,
+                regionId: role === "central_admin" ? "" : normalizeRegionName(document.getElementById("usr-region").value),
+                dirId: role === "directorate_user" ? document.getElementById("usr-dir").value : "",
+                isActive: true
+            };
+            state.users.push(newUser);
+            saveStateToLocal();
+            pushToGoogleSheets("saveUser", newUser);
+            e.target.reset();
+            renderAdminSection();
+            showToast("تم حفظ المستخدم بنجاح", "success");
+        }
+
+        function saveTargetsFromUI() {
+            const inputs = document.querySelectorAll("[data-region-target]");
+            state.targets = Array.from(inputs).map(inp => ({
+                regionId: normalizeRegionName(inp.getAttribute("data-region-target")),
+                monthlyTarget: Number(inp.value) || 0
+            }));
+            saveStateToLocal();
+            pushToGoogleSheets("saveTargets", state.targets);
+            showToast("تم تحديث المستهدفات الشهرية بنجاح", "success");
+        }
+
+        function addNewCategory() {
+            const name = document.getElementById("new-category-name").value.trim();
+            if (!name) return;
+            const cat = { id: "cat_" + Date.now(), name, monthlyTarget: 15, isActive: true };
+            state.categories.push(cat);
+            saveStateToLocal();
+            pushToGoogleSheets("saveCategory", cat);
+            document.getElementById("new-category-name").value = "";
+            populateAllDropdowns();
+            showToast("تم إضافة التصنيف بنجاح", "success");
+        }
+
+        // =========================================================================
+        // 10. المزامنة مع Google Sheets
+        // =========================================================================
+        async function syncWithGoogleSheets(silent = false) {
+            if (!state.gasUrl) {
+                if (!silent) showToast("تعمل المنظومة حاليًا على الذاكرة المحلية", "info");
+                return;
+            }
+            try {
+                const res = await fetch(`${state.gasUrl}?action=getAll`);
+                const data = await res.json();
+                if (data.status === "success") {
+                    if (data.users && data.users.length) state.users = data.users;
+                    if (data.directorates && data.directorates.length) state.directorates = data.directorates;
+                    if (data.engineerings && data.engineerings.length) state.engineerings = data.engineerings;
+                    if (data.categories && data.categories.length) state.categories = data.categories;
+                    if (data.targets && data.targets.length) state.targets = data.targets;
+                    if (data.activities) state.activities = data.activities;
+                    saveStateToLocal();
+                    const badge = document.getElementById("db-status-badge");
+                    if (badge) {
+                        badge.textContent = "متصل سحابيًا";
+                        badge.className = "px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold";
+                    }
+                    renderDashboard();
+                    if (!silent) showToast("تمت المزامنة مع قاعدة البيانات السحابية", "success");
+                }
+            } catch (err) {
+                if (!silent) showToast("تعذر الاتصال بالسحابة، تم التحميل من الذاكرة المحلية", "warning");
+            }
+        }
+
+        async function pushToGoogleSheets(action, payload) {
+            if (!state.gasUrl) return;
+            try {
+                await fetch(state.gasUrl, {
+                    method: "POST",
+                    body: JSON.stringify({ action, payload })
+                });
+            } catch (err) {
+                console.warn("Cloud sync deferred:", err);
+            }
+        }
+
+        // =========================================================================
+        // 11. التشغيل عند فتح الصفحة
+        // =========================================================================
+        window.onload = async function () {
+            sanitizeStateRegions();
+            try {
+                const savedSession = sessionStorage.getItem("drainage_session_user");
+                if (savedSession) {
+                    const parsedUser = JSON.parse(savedSession);
+                    if (parsedUser && parsedUser.username) {
+                        state.currentUser = { ...parsedUser, regionId: normalizeRegionName(parsedUser.regionId) };
+                        initAuthenticatedApp();
+                    }
+                }
+            } catch (err) {
+                console.warn("Restore session fallback:", err);
+            }
+
+            if (state.gasUrl) {
+                const gasInput = document.getElementById("login-gas-url");
+                if (gasInput) gasInput.value = state.gasUrl;
+                await syncWithGoogleSheets(true);
+            }
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
