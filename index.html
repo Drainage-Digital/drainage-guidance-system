@@ -29,6 +29,40 @@
             }
         }
     </script>
+         - ... existing code ... -->
+        /* تنسيق الطباعة الاحترافي - يخفي القوائم والأزرار ويهيئ الصفحة للطباعة */
+        @media print {
+          aside, header, .no-print, button {
+            display: none !important;
+          }
+          body, main {
+            background: #ffffff !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            height: auto !important;
+            overflow: visible !important;
+          }
+          .print-container {
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+          }
+          .print-area {
+            box-shadow: none !important;
+            border: 1px solid #cbd5e1 !important;
+            break-inside: avoid;
+          }
+          @page {
+            size: A4 portrait;
+            margin: 12mm;
+          }
+        }
+      </style>
+    </head>
+<!-- ... existing code ... -->
+
     <style>
         body { font-family: 'Cairo', sans-serif; background-color: #f8fafc; }
         @media print {
@@ -576,7 +610,7 @@
                                 <span class="text-xs text-slate-600 block mt-0.5" id="rep-header-scope">--</span>
                             </div>
                         </div>
-
+                        
                         <div>
                             <h3 class="text-base font-bold text-water-900 border-r-4 border-water-600 pr-3 mb-3">أولًا: المؤشرات الإحصائية العامة</h3>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -585,10 +619,10 @@
                                     <span class="text-2xl font-extrabold text-water-800 mt-1 block" id="rep-stat-total">0</span>
                                 </div>
                                 <div class="p-4 rounded-xl border border-slate-200 text-center">
-                                    <span class="text-xs text-slate-500 block">إفادات عدم وجود أنشطة</span>
+                                      <span class="text-xs text-slate-500 block">إفادات عدم وجود أنشطة</span>
                                     <span class="text-2xl font-extrabold text-slate-700 mt-1 block" id="rep-stat-none">0</span>
                                 </div>
-                                <div class="p-4 rounded-xl border border-slate-200 text-center">
+                                     <div class="p-4 rounded-xl border border-slate-200 text-center">
                                     <span class="text-xs text-slate-500 block">المستفيدون الموثقون</span>
                                     <span class="text-2xl font-extrabold text-emerald-700 mt-1 block" id="rep-stat-beneficiaries">0</span>
                                 </div>
@@ -598,7 +632,6 @@
                                 </div>
                             </div>
                         </div>
-
                         <div>
                             <h3 class="text-base font-bold text-water-900 border-r-4 border-water-600 pr-3 mb-3">ثانيًا: توزيع الأنشطة ومؤشر تحقيق المستهدف حسب الأقاليم</h3>
                             <div class="overflow-x-auto">
@@ -617,7 +650,12 @@
                                 </table>
                             </div>
                         </div>
-
+                    <div>
+                    <h3 class="text-base font-bold text-water-900 border-r-4 border-water-600 pr-3 mb-3">
+                      توزيع الأنشطة ومؤشر تحقيق المستهدف حسب نوع النشاط
+                    </h3>
+                    <div id="categoryPerformanceContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                  </div>
                         <div class="page-break">
                             <h3 class="text-base font-bold text-water-900 border-r-4 border-water-600 pr-3 mb-4">ثالثًا: البيان التفصيلي للأنشطة والتوثيق المصور</h3>
                             <div id="rep-detailed-activities" class="space-y-6"></div>
@@ -2285,5 +2323,10 @@
             closeConfirmModal();
         });
     </script>
-</body>
-</html>
+    <button onclick="printDashboardReport()" title="طباعة التقرير" class="no-print fixed bottom-5 left-5 z-50 px-5 py-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold flex items-center gap-2 shadow-xl transition cursor-pointer">
+        <span>🖨️</span>
+        <span>طباعة التقرير</span>
+      </button>
+    </body>
+  </html>
+  
