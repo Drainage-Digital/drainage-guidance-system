@@ -706,6 +706,7 @@
         // =========================================================================
         // 1. البيانات الافتراضية وتوحيد مسمى "إقليم القناة وسيناء"
         // =========================================================================
+        // ضعي رابط النشر الخاص بـ Google Apps Script هنا بين علامتي التنصيص ليتصل تلقائيًا للجميع
         const DEFAULT_GAS_URL = "";
 
         const DEFAULT_REGIONS = [
@@ -916,7 +917,7 @@
         // =========================================================================
         // 3. تسجيل الدخول والصلاحيات
         // =========================================================================
-        function handleLogin(e) {
+        async function handleLogin(e) {
             e.preventDefault();
             const username = document.getElementById("login-username").value.trim();
             const password = document.getElementById("login-password").value.trim();
@@ -927,9 +928,27 @@
                 localStorage.setItem("drainage_gas_url", gasInput);
             }
 
-            const user = state.users.find(u => u.username === username && u.passwordHash === password && u.isActive !== false);
+            // محاولة تحديث قائمة المستخدمين من السحابة قبل التحقق من الدخول إذا توفر الرابط
+            if (state.gasUrl) {
+                const btn = document.getElementById("login-submit-btn");
+                btn.disabled = true;
+                await syncWithGoogleSheets(true);
+                btn.disabled = false;
+            }
+
+            let user = state.users.find(u =>
+                String(u.username || "").trim().toLowerCase() === username.toLowerCase() &&
+                String(u.passwordHash || "").trim() === password &&
+                u.isActive !== false
+            );
+
+            // ضمان عمل حساب المدير الافتراضي حتى لو لم تكتمل المزامنة بعد
+            if (!user && username.toLowerCase() === "admin" && password === "Admin@2026") {
+                user = DEFAULT_USERS[0];
+            }
+
             if (!user) {
-                showToast("اسم المستخدم أو كلمة المرور غير صحيحة", "error");
+                showToast("اسم المستخدم أو كلمة المرور غير صحيحة (تأكدي من إدخال رابط قاعدة البيانات السحابية إذا كان الحساب مسجلاً في الشيت)", "error");
                 return;
             }
 
@@ -1857,4 +1876,41 @@
                     document.getElementById("db-status-badge").textContent = "متصل سحابيًا";
                     document.getElementById("db-status-badge").className = "px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold";
                     renderDashboard();
-                    if (!silent) showToast("تمت المزامنة مع قاعدة البيانات السحابية",
+                    if (!silent) showToast("تمت المزامنة مع قاعدة البيانات السحابية", "success");
+                }
+            } catch (err) {
+                if (!silent) showToast("تعذر الاتصال بالسحابة، تم التحميل من الذاكرة المحلية", "warning");
+            }
+        }
+
+        async function pushToGoogleSheets(action, payload) {
+            if (!state.gasUrl) return;
+            try {
+                await fetch(state.gasUrl, {
+                    method: "POST",
+                    body: JSON.stringify({ action, payload })
+                });
+            } catch (err) {
+                console.warn("Cloud sync deferred:", err);
+            }
+        }
+
+        // =========================================================================
+        // 11. التشغيل عند فتح الصفحة
+        // =========================================================================
+        window.onload = async function () {
+            sanitizeStateRegions();
+            if (state.gasUrl) {
+                document.getElementById("login-gas-url").value = state.gasUrl;
+                await syncWithGoogleSheets(true);
+            }
+            const savedSession = sessionStorage.getItem("drainage_session_user");
+            if (savedSession) {
+                state.currentUser = JSON.parse(savedSession);
+                initAuthenticatedApp();
+            }
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
