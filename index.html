@@ -85,6 +85,40 @@
         </div>
     </div>
 
+    <!-- نافذة إعداد والربط المباشر مع Google Sheets -->
+    <div id="sheets-link-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 border border-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">📊</span>
+                    <div>
+                        <h3 class="font-bold text-base text-slate-900">ربط المنظومة مع Google Sheets</h3>
+                        <p class="text-[11px] text-slate-500">أدخل رابط النشر الخاص بـ Google Apps Script للمزامنة الفورية</p>
+                    </div>
+                </div>
+                <button onclick="closeSheetsModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">رابط Google Apps Script (ينتهي بـ /exec):</label>
+                    <input type="url" id="modal-gas-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs dir-ltr text-left focus:outline-none focus:border-water-600">
+                </div>
+
+                <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-[11px] text-sky-900 leading-relaxed">
+                    <strong>طريقة الحصول على الرابط:</strong> من ملف Google Sheets افتح <b>Extensions &gt; Apps Script</b> ثم <b>Deploy &gt; Manage deployments</b> (أو New deployment كـ Web app مع صلاحية Anyone) وانسخ الرابط الذي ينتهي بـ <code>/exec</code>.
+                </div>
+
+                <div class="flex flex-wrap justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeSheetsModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">إلغاء</button>
+                    <button type="button" onclick="saveAndConnectSheetsFromModal()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">حفظ الرابط والمزامنة الآن</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة باركود الدخول السريع للموقع (QR Code Modal) -->
     <div id="qr-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
         <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 border border-slate-200 text-center">
@@ -257,6 +291,14 @@
                     <button onclick="printDashboardReport()" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-sm" title="طباعة الشاشة الحالية أو التقرير">
                         <i data-lucide="printer" class="w-4 h-4"></i>
                         <span>طباعة</span>
+                    </button>
+                    <button onclick="openSheetsModal()" class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm" title="ربط قاعدة البيانات مع Google Sheets">
+                        <i data-lucide="database" class="w-4 h-4 text-emerald-700"></i>
+                        <span>ربط Google Sheets</span>
+                    </button>
+                    <button onclick="switchTab('structure')" class="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-800 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm" title="إدارة الهيكل التنظيمي (الأقاليم والإدارات والهندسات)">
+                        <i data-lucide="network" class="w-4 h-4 text-indigo-700"></i>
+                        <span>الهيكل التنظيمي</span>
                     </button>
                     <button onclick="openQrModal()" class="flex items-center gap-1.5 bg-water-50 border border-water-200 hover:bg-water-100 text-water-800 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm" title="باركود الدخول السريع">
                         <i data-lucide="qr-code" class="w-4 h-4 text-water-700"></i>
@@ -610,6 +652,71 @@
                     </div>
                 </section>
 
+                <!-- قسم الهيكل التنظيمي (الأقاليم والإدارات والهندسات) -->
+                <section id="tab-structure" class="tab-section hidden space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-6">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-800">الهيكل التنظيمي للإدارة العامة لإرشاد الصرف</h3>
+                                <p class="text-xs text-slate-500">استعراض وإضافة الإدارات العامة والهندسات التابعة للأقاليم</p>
+                            </div>
+                            <button onclick="switchTab('dashboard')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">العودة للوحة المتابعة</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- إضافة إدارة جديدة -->
+                            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+                                <h4 class="text-sm font-bold text-water-900">إضافة إدارة جديدة</h4>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">الإقليم</label>
+                                    <select id="struct-dir-region" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">اسم الإدارة</label>
+                                    <input type="text" id="struct-dir-name" placeholder="مثال: إدارة صرف شرق المنيا" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                                </div>
+                                <button type="button" onclick="addStructureDirectorate()" class="w-full bg-water-700 hover:bg-water-800 text-white font-bold text-xs py-2.5 rounded-xl">حفظ الإدارة</button>
+                            </div>
+
+                            <!-- إضافة هندسة جديدة -->
+                            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+                                <h4 class="text-sm font-bold text-indigo-900">إضافة هندسة جديدة</h4>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">الإدارة التابعة لها</label>
+                                    <select id="struct-eng-dir" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">اسم الهندسة</label>
+                                    <input type="text" id="struct-eng-name" placeholder="مثال: هندسة صرف ديروط" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                                </div>
+                                <button type="button" onclick="addStructureEngineering()" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs py-2.5 rounded-xl">حفظ الهندسة</button>
+                            </div>
+                        </div>
+
+                        <div id="structure-tree-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2"></div>
+                    </div>
+                </section>
+
+                <!-- نافذة تعديل إدارة أو هندسة في الهيكل التنظيمي -->
+                <div id="edit-structure-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <h3 id="edit-struct-modal-title" class="font-bold text-base text-slate-900">تعديل عنصر الهيكل</h3>
+                            <button onclick="closeEditStructureModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+                        </div>
+                        <input type="hidden" id="edit-struct-type" value="">
+                        <input type="hidden" id="edit-struct-id" value="">
+                        <div>
+                            <label id="edit-struct-name-label" class="block text-xs font-bold text-slate-700 mb-1">الاسم</label>
+                            <input type="text" id="edit-struct-name-input" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div class="flex justify-end gap-2 pt-2">
+                            <button type="button" onclick="closeEditStructureModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">إلغاء</button>
+                            <button type="button" onclick="saveStructureEdit()" class="px-5 py-2 rounded-xl text-xs font-bold bg-water-700 hover:bg-water-800 text-white">حفظ التعديل</button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- 7. إدارة المستخدمين والهيكل التنظيمي -->
                 <section id="tab-admin" class="tab-section hidden space-y-6">
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -674,7 +781,13 @@
 
                     <!-- جدول المستخدمين -->
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
-                        <h3 class="text-base font-bold text-slate-800 mb-4">قائمة المستخدمين المسجلين</h3>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h3 class="text-base font-bold text-slate-800">إعداد الربط السحابي وقائمة المستخدمين</h3>
+                            <button type="button" onclick="openSheetsModal()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+                                <i data-lucide="database" class="w-4 h-4"></i>
+                                <span>تعديل رابط Google Sheets</span>
+                            </button>
+                        </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-right border-collapse text-xs">
                                 <thead>
@@ -881,6 +994,36 @@
             sb.classList.toggle("translate-x-full");
         }
 
+        // نافذة الربط المباشر مع Google Sheets
+        function openSheetsModal() {
+            document.getElementById("modal-gas-url-input").value = state.gasUrl || "";
+            const modal = document.getElementById("sheets-link-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        }
+
+        function closeSheetsModal() {
+            const modal = document.getElementById("sheets-link-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        async function saveAndConnectSheetsFromModal() {
+            const url = document.getElementById("modal-gas-url-input").value.trim();
+            if (!url) {
+                showToast("يرجى لصق رابط Google Apps Script أولًا", "warning");
+                return;
+            }
+            state.gasUrl = url;
+            localStorage.setItem("drainage_gas_url", url);
+            const loginInput = document.getElementById("login-gas-url");
+            if (loginInput) loginInput.value = url;
+            closeSheetsModal();
+            showToast("جاري الاتصال والمزامنة مع Google Sheets...", "info");
+            await syncWithGoogleSheets(false);
+        }
+
         // الباركود (QR Code)
         function openQrModal() {
             const modal = document.getElementById("qr-modal");
@@ -1011,6 +1154,7 @@
                 { id: "review", label: "مراجعة واعتماد الأنشطة", icon: "check-square", roles: ["central_admin", "region_reviewer"] },
                 { id: "report", label: "التقرير الرسمي والطباعة", icon: "file-text", roles: ["central_admin", "region_reviewer", "directorate_user"] },
                 { id: "gallery", label: "أرشيف الصور الميدانية", icon: "images", roles: ["central_admin", "region_reviewer", "directorate_user"] },
+                { id: "structure", label: "الهيكل التنظيمي", icon: "network", roles: ["central_admin", "region_reviewer", "directorate_user"] },
                 { id: "admin", label: "إدارة المستخدمين والمستهدفات", icon: "settings", roles: ["central_admin"] }
             ];
 
@@ -1043,6 +1187,7 @@
                 review: ["مراجعة واعتماد الأنشطة", "تدقيق الأنشطة الواردة من الإدارات واعتمادها أو إعادتها للتصحيح"],
                 report: ["التقرير الرسمي والطباعة", "إصدار وطباعة التقارير الدورية شاملة توزيع الأقاليم والأنشطة"],
                 gallery: ["أرشيف الصور الميدانية", "معرض التوثيق المصور لأنشطة إرشاد الصرف"],
+                structure: ["الهيكل التنظيمي", "استعراض وإدارة الأقاليم والإدارات والهندسات التابعة للمنظومة"],
                 admin: ["إدارة المنظومة", "إدارة حسابات المستخدمين والمستهدفات الشهرية والتصنيفات"]
             };
             if (titles[tabId]) {
@@ -1055,6 +1200,7 @@
             if (tabId === "review") renderReviewTable();
             if (tabId === "report") generateOfficialReport();
             if (tabId === "gallery") renderGallery();
+            if (tabId === "structure") renderStructureSection();
             if (tabId === "admin") renderAdminSection();
 
             const sb = document.getElementById("sidebar");
@@ -1075,7 +1221,7 @@
         }
 
         function populateAllDropdowns() {
-            const regionSelects = ["act-region", "rep-filter-region", "gal-filter-region", "usr-region"];
+            const regionSelects = ["act-region", "rep-filter-region", "gal-filter-region", "usr-region", "struct-dir-region"];
             regionSelects.forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
@@ -1098,46 +1244,10 @@
             if (logEngEl) {
                 logEngEl.innerHTML = `<option value="">كل الهندسات</option>` + state.engineerings.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
             }
-        }
 
-        function populateDirectoratesDropdown(regionSelectId, dirSelectId, engSelectId = null) {
-            const regVal = document.getElementById(regionSelectId).value;
-            const dirEl = document.getElementById(dirSelectId);
-            const dirs = state.directorates.filter(d => normalizeRegionName(d.regionId) === regVal && d.isActive !== false);
-            dirEl.innerHTML = dirs.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
-            if (engSelectId) populateEngineeringsDropdown(dirSelectId, engSelectId);
-        }
-
-        function populateEngineeringsDropdown(dirSelectId, engSelectId) {
-            const dirVal = document.getElementById(dirSelectId).value;
-            const engEl = document.getElementById(engSelectId);
-            const engs = state.engineerings.filter(e => e.dirId === dirVal && e.isActive !== false);
-            engEl.innerHTML = `<option value="">-- على مستوى الإدارة / اختر الهندسة --</option>` +
-                engs.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
-        }
-
-        function setupDefaultFormValues() {
-            const u = state.currentUser;
-            const regEl = document.getElementById("act-region");
-            const dirEl = document.getElementById("act-directorate");
-            document.getElementById("act-date").value = new Date().toISOString().split("T")[0];
-
-            if (u.role === "directorate_user") {
-                regEl.value = u.regionId;
-                regEl.disabled = true;
-                populateDirectoratesDropdown("act-region", "act-directorate", "act-engineering");
-                dirEl.value = u.dirId;
-                dirEl.disabled = true;
-                populateEngineeringsDropdown("act-directorate", "act-engineering");
-            } else if (u.role === "region_reviewer") {
-                regEl.value = u.regionId;
-                regEl.disabled = true;
-                dirEl.disabled = false;
-                populateDirectoratesDropdown("act-region", "act-directorate", "act-engineering");
-            } else {
-                regEl.disabled = false;
-                dirEl.disabled = false;
-                populateDirectoratesDropdown("act-region", "act-directorate", "act-engineering");
+            const structEngDirEl = document.getElementById("struct-eng-dir");
+            if (structEngDirEl) {
+                structEngDirEl.innerHTML = state.directorates.map(d => `<option value="${d.id}">${normalizeRegionName(d.regionId)} - ${d.name}</option>`).join("");
             }
         }
 
@@ -1748,6 +1858,163 @@
         // =========================================================================
         // 9. أرشيف الصور وإدارة المنظومة
         // =========================================================================
+        function renderStructureSection() {
+            populateAllDropdowns();
+            const container = document.getElementById("structure-tree-container");
+            if (!container) return;
+
+            container.innerHTML = DEFAULT_REGIONS.map(reg => {
+                const dirs = state.directorates.filter(d => normalizeRegionName(d.regionId) === reg);
+                return `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-3">
+                        <h4 class="font-extrabold text-sm text-water-900 border-b border-slate-100 pb-2">${reg}</h4>
+                        ${dirs.length === 0 ? `<p class="text-xs text-slate-400">لا توجد إدارات مسجلة بعد</p>` : dirs.map(d => {
+                            const engs = state.engineerings.filter(e => e.dirId === d.id);
+                            return `
+                                <div class="text-xs space-y-1.5 border-b border-slate-50 pb-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="font-bold text-slate-800">• ${d.name}</p>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <button type="button" onclick="openEditStructureModal('directorate', '${d.id}')" class="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[11px]">تعديل</button>
+                                            <button type="button" onclick="deleteStructureDirectorate('${d.id}')" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">حذف</button>
+                                        </div>
+                                    </div>
+                                    ${engs.length > 0 ? `<div class="pr-4 text-[11px] text-slate-500 space-y-1">${engs.map(e => `
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span>- ${e.name}</span>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <button type="button" onclick="openEditStructureModal('engineering', '${e.id}')" class="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[10px]">تعديل</button>
+                                                <button type="button" onclick="deleteStructureEngineering('${e.id}')" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px]">حذف</button>
+                                            </div>
+                                        </div>
+                                    `).join("")}</div>` : ""}
+                                </div>
+                            `;
+                        }).join("")}
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function openEditStructureModal(type, id) {
+            const isDir = type === "directorate";
+            const item = isDir
+                ? state.directorates.find(d => d.id === id)
+                : state.engineerings.find(e => e.id === id);
+            if (!item) return;
+
+            document.getElementById("edit-struct-type").value = type;
+            document.getElementById("edit-struct-id").value = id;
+            document.getElementById("edit-struct-modal-title").textContent = isDir ? "تعديل اسم الإدارة" : "تعديل اسم الهندسة";
+            document.getElementById("edit-struct-name-label").textContent = isDir ? "اسم الإدارة" : "اسم الهندسة";
+            document.getElementById("edit-struct-name-input").value = item.name;
+
+            const modal = document.getElementById("edit-structure-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeEditStructureModal() {
+            const modal = document.getElementById("edit-structure-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function saveStructureEdit() {
+            const type = document.getElementById("edit-struct-type").value;
+            const id = document.getElementById("edit-struct-id").value;
+            const newName = document.getElementById("edit-struct-name-input").value.trim();
+
+            if (!newName) {
+                showToast("يرجى إدخال اسم صحيح", "warning");
+                return;
+            }
+
+            if (type === "directorate") {
+                const dir = state.directorates.find(d => d.id === id);
+                if (!dir) return;
+                dir.name = newName;
+                saveStateToLocal();
+                pushToGoogleSheets("saveDirectorate", dir);
+                showToast("تم تعديل اسم الإدارة بنجاح", "success");
+            } else if (type === "engineering") {
+                const eng = state.engineerings.find(e => e.id === id);
+                if (!eng) return;
+                eng.name = newName;
+                saveStateToLocal();
+                pushToGoogleSheets("saveEngineering", eng);
+                showToast("تم تعديل اسم الهندسة بنجاح", "success");
+            }
+
+            closeEditStructureModal();
+            renderStructureSection();
+        }
+
+        function deleteStructureDirectorate(id) {
+            const dir = state.directorates.find(d => d.id === id);
+            if (!dir) return;
+            openConfirmModal(
+                "حذف الإدارة",
+                `هل أنت متأكد من حذف "${dir.name}" والهندسات التابعة لها؟`,
+                () => {
+                    state.directorates = state.directorates.filter(d => d.id !== id);
+                    state.engineerings = state.engineerings.filter(e => e.dirId !== id);
+                    saveStateToLocal();
+                    pushToGoogleSheets("deleteDirectorate", { id });
+                    renderStructureSection();
+                    showToast("تم حذف الإدارة بنجاح", "info");
+                }
+            );
+        }
+
+        function deleteStructureEngineering(id) {
+            const eng = state.engineerings.find(e => e.id === id);
+            if (!eng) return;
+            openConfirmModal(
+                "حذف الهندسة",
+                `هل أنت متأكد من حذف "${eng.name}"؟`,
+                () => {
+                    state.engineerings = state.engineerings.filter(e => e.id !== id);
+                    saveStateToLocal();
+                    pushToGoogleSheets("deleteEngineering", { id });
+                    renderStructureSection();
+                    showToast("تم حذف الهندسة بنجاح", "info");
+                }
+            );
+        }
+
+        function addStructureDirectorate() {
+            const reg = normalizeRegionName(document.getElementById("struct-dir-region").value);
+            const name = document.getElementById("struct-dir-name").value.trim();
+            if (!name) {
+                showToast("يرجى إدخال اسم الإدارة", "warning");
+                return;
+            }
+            const newDir = { id: "dir_" + Date.now(), regionId: reg, name, isActive: true };
+            state.directorates.push(newDir);
+            saveStateToLocal();
+            pushToGoogleSheets("saveDirectorate", newDir);
+            document.getElementById("struct-dir-name").value = "";
+            renderStructureSection();
+            showToast("تم إضافة الإدارة بنجاح", "success");
+        }
+
+        function addStructureEngineering() {
+            const dirId = document.getElementById("struct-eng-dir").value;
+            const name = document.getElementById("struct-eng-name").value.trim();
+            if (!dirId || !name) {
+                showToast("يرجى اختيار الإدارة وإدخال اسم الهندسة", "warning");
+                return;
+            }
+            const newEng = { id: "eng_" + Date.now(), dirId, name, isActive: true };
+            state.engineerings.push(newEng);
+            saveStateToLocal();
+            pushToGoogleSheets("saveEngineering", newEng);
+            document.getElementById("struct-eng-name").value = "";
+            renderStructureSection();
+            showToast("تم إضافة الهندسة بنجاح", "success");
+        }
+
         function renderGallery() {
             const regF = normalizeRegionName(document.getElementById("gal-filter-region").value);
             const grid = document.getElementById("gallery-grid");
