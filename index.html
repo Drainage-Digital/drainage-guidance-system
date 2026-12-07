@@ -49,7 +49,7 @@
 
         /* تنسيق الطباعة الرسمي الاحترافي */
         @media print {
-            aside, header, .no-print, button, #toast-container, #gsheet-modal, #login-screen, #img-modal {
+            aside, header, .no-print, button, #toast-container, #gsheet-modal, #login-screen, #img-modal, #qr-modal, #password-modal {
                 display: none !important;
             }
             body, main, #app-screen, #main-scroll {
@@ -90,6 +90,44 @@
     <!-- حاوية الإشعارات المنبثقة -->
     <div id="toast-container" class="fixed top-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
+    <!-- ==================== نافذة تغيير كلمة المرور ==================== -->
+    <div id="password-modal" class="fixed inset-0 z-50 bg-slate-950/75 hidden items-center justify-center p-4 backdrop-blur-sm" onclick="closePasswordModal()">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center font-extrabold text-lg">🔑</div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">تغيير كلمة المرور</h3>
+                        <p class="text-xs text-slate-500">تحديث كلمة المرور الخاصة بحسابك الحالي</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closePasswordModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center">✕</button>
+            </div>
+
+            <form id="change-password-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور الحالية <span class="text-rose-600">*</span></label>
+                    <input type="password" id="cp-old-pass" required placeholder="أدخل كلمة المرور الحالية" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-water-600 outline-none text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور الجديدة <span class="text-rose-600">*</span></label>
+                    <input type="password" id="cp-new-pass" required minlength="4" placeholder="أدخل كلمة المرور الجديدة" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-water-600 outline-none text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">تأكيد كلمة المرور الجديدة <span class="text-rose-600">*</span></label>
+                    <input type="password" id="cp-confirm-pass" required minlength="4" placeholder="أعد إدخال كلمة المرور الجديدة" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-water-600 outline-none text-xs font-bold">
+                </div>
+
+                <div id="cp-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold text-center"></div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closePasswordModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">إلغاء</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-water-700 hover:bg-water-800 text-white text-xs font-extrabold shadow-sm">حفظ كلمة المرور الجديدة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ==================== نافذة الربط المباشر مع Google Sheets ==================== -->
     <div id="gsheet-modal" class="fixed inset-0 z-50 bg-slate-950/75 hidden items-center justify-center p-4 backdrop-blur-sm">
         <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5">
@@ -127,7 +165,7 @@
     <div id="qr-modal" class="fixed inset-0 z-50 bg-slate-950/75 hidden items-center justify-center p-4 backdrop-blur-sm" onclick="closeQrModal()">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 text-center space-y-4" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-base font-extrabold text-slate-900">باركود الدخول السريع للمنظومة (QR)</h3>
+                <h3 class="text-base font-extrabold text-slate-900">باركود الدخول السريع (QR Code)</h3>
                 <button type="button" onclick="closeQrModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center">✕</button>
             </div>
             <p class="text-xs text-slate-600 font-semibold leading-relaxed">
@@ -187,13 +225,10 @@
                     تسجيل الدخول إلى المنظومة
                 </button>
 
-                <div class="pt-2 flex items-center justify-between gap-2">
-                    <button type="button" onclick="openGoogleSheetModal()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+                <div class="pt-1">
+                    <button type="button" onclick="openGoogleSheetModal()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
                         <span>🔗</span>
-                        <span>ربط Google Sheets</span>
-                    </button>
-                    <button type="button" onclick="fillDefaultAdminLogin()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-                        دخول سريع (مدير النظام)
+                        <span>ربط Google Sheets ومزامنة الحسابات</span>
                     </button>
                 </div>
 
@@ -208,13 +243,6 @@
                         </button>
                     </div>
                     <div id="login-qrcode-box" onclick="openQrModal()" title="اضغط لتكبير الباركود" class="shrink-0 bg-white p-2 rounded-xl border border-slate-200 shadow-sm cursor-pointer"></div>
-                </div>
-
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 text-[11px] text-slate-600 space-y-1">
-                    <p class="font-bold text-slate-800">حسابات الصلاحيات الافتراضية:</p>
-                    <p>• مدير عام (كامل الصلاحيات): <code class="bg-white px-1.5 py-0.5 rounded border">admin</code> / <code class="bg-white px-1.5 py-0.5 rounded border">123456</code></p>
-                    <p>• مراجع إقليم (شرق الدلتا): <code class="bg-white px-1.5 py-0.5 rounded border">east_rev</code> / <code class="bg-white px-1.5 py-0.5 rounded border">123456</code></p>
-                    <p>• مستخدم إدارة عامة: <code class="bg-white px-1.5 py-0.5 rounded border">dir_user</code> / <code class="bg-white px-1.5 py-0.5 rounded border">123456</code></p>
                 </div>
             </form>
         </div>
@@ -237,12 +265,16 @@
             </div>
 
             <!-- بطاقة المستخدم الحالي -->
-            <div class="p-4 mx-3 mt-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="p-4 mx-3 mt-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <p id="user-display-name" class="text-xs font-extrabold text-white truncate">--</p>
-                <div class="flex items-center justify-between mt-1">
+                <div class="flex items-center justify-between">
                     <span id="user-display-role" class="text-[11px] px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-200 font-bold">--</span>
                     <span id="user-display-scope" class="text-[10px] text-slate-300 truncate max-w-[115px]">--</span>
                 </div>
+                <button type="button" onclick="openPasswordModal()" class="w-full py-1.5 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+                    <span>🔑</span>
+                    <span>تغيير كلمة المرور</span>
+                </button>
             </div>
 
             <!-- روابط التنقل -->
@@ -315,6 +347,10 @@
                     <span id="sync-status-badge" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                         💾 تخزين محلي نشط
                     </span>
+                    <button type="button" onclick="openPasswordModal()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold transition flex items-center gap-1.5">
+                        <span>🔑</span>
+                        <span>تغيير الباسورد</span>
+                    </button>
                     <button type="button" onclick="openQrModal()" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-extrabold transition flex items-center gap-1.5">
                         <span>📱</span>
                         <span>باركود الدخول</span>
@@ -322,10 +358,6 @@
                     <button type="button" onclick="openGoogleSheetModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
                         <span>🔗</span>
                         <span>ربط Google Sheets</span>
-                    </button>
-                    <button type="button" onclick="switchTab('structure')" class="px-3.5 py-2 rounded-xl bg-water-50 hover:bg-water-100 text-water-800 border border-water-200 text-xs font-extrabold transition flex items-center gap-1.5">
-                        <span>🏛️</span>
-                        <span>الهيكل التنظيمي</span>
                     </button>
                     <button type="button" onclick="switchTab('report'); setTimeout(()=>window.print(), 300);" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5">
                         <span>🖨️</span>
@@ -504,6 +536,47 @@
                                     </div>
                                 </div>
 
+                                <!-- بيانات جغرافية وفنية داعمة للنماذج الرسمية (1، 2، 3، 4) -->
+                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                                    <p class="text-[11px] font-extrabold text-water-900">📍 بيانات تفصيلية لتعبئة النماذج الرسمية (1، 2، 3، 4) تلقائيًا:</p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">المحافظة</label>
+                                            <input type="text" id="act-governorate" placeholder="مثال: الشرقية" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">المنطقة / القرية</label>
+                                            <input type="text" id="act-area" placeholder="مثال: منطقة كفر صقر" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">مكان الانعقاد / العمل</label>
+                                            <input type="text" id="act-location" placeholder="مثال: مقر الجمعية الزراعية" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">نتيجة الاستبيان (للاستبيانات)</label>
+                                            <input type="text" id="act-survey-result" placeholder="مثال: استجابة إيجابية 92%" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">اسم المصرف</label>
+                                            <input type="text" id="act-drain-name" placeholder="مثال: مصرف بحر البقر" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">رقم المجمع</label>
+                                            <input type="text" id="act-collector-num" placeholder="مثال: مجمع رقم 4" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">زمام المجمع (بالفدان)</label>
+                                            <input type="number" step="0.01" min="0" id="act-collector-area" placeholder="مثال: 150" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">عدد الغرف (للمرور الميداني)</label>
+                                            <input type="number" min="0" id="act-chambers-count" placeholder="مثال: 12" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1.5">الوصف التفصيلي للنشاط <span class="text-rose-600">*</span></label>
                                     <textarea id="act-description" rows="4" placeholder="اكتب تفاصيل النشاط، مكان التنفيذ، الجهات المشاركة، وأبرز التوصيات..." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs font-semibold focus:border-water-600 outline-none"></textarea>
@@ -656,9 +729,9 @@
                         <div class="flex flex-wrap gap-2 pt-1">
                             <button type="button" onclick="switchOfficialForm('summary')" id="btn-form-summary" class="form-switch-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-water-700 text-white">الجدول الإجمالي العام</button>
                             <button type="button" onclick="switchOfficialForm('form1')" id="btn-form-form1" class="form-switch-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">نموذج (1): الندوات والاستبيانات</button>
-                            <button type="button" onclick="switchOfficialForm('form2')" id="btn-form-form2" class="form-switch-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">نموذج (2): الروابط والمجمعات</button>
-                            <button type="button" onclick="switchOfficialForm('form3')" id="btn-form-form3" class="form-switch-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">نموذج (3): اجتماعات التوعية</button>
-                            <button type="button" onclick="switchOfficialForm('form4')" id="btn-form-form4" class="form-switch-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">نموذج (4): الندوات المجمعة والزيارات</button>
+                            <button type="button" onclick="switchOfficialForm('form2')" id="btn-form-form2" class="form-switch-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">نموذج (2): تكوين الروابط والمجمعات + تخطيط (2)</button>
+                            <button type="button" onclick="switchOfficialForm('form3')" id="btn-form-form3" class="form-switch-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">نموذج (3): اجتماعات التوعية + تخطيط (3، 4، 5)</button>
+                            <button type="button" onclick="switchOfficialForm('form4')" id="btn-form-form4" class="form-switch-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">نموذج (4): المرور الميداني على الروابط</button>
                         </div>
 
                         <!-- فلاتر الفترة والنطاق -->
@@ -835,14 +908,14 @@
                     </div>
                 </section>
 
-                <!-- ==================== 9. إدارة الصلاحيات والمستهدفات ==================== -->
+                <!-- ==================== 9. إدارة الصلاحيات والمستهدفات (للمدير العام والمسؤول المركزي معًا) ==================== -->
                 <section id="tab-admin" class="tab-section hidden space-y-6">
                     <!-- مستهدفات الأقاليم -->
                     <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
                             <div>
                                 <h3 class="text-base font-extrabold text-slate-900">المستهدف الشهري لكل إقليم</h3>
-                                <p class="text-xs text-slate-500">تُستخدم هذه القيم لحساب مؤشر تحقيق المستهدف حسب الأقاليم في لوحة المتابعة</p>
+                                <p class="text-xs text-slate-500">صلاحية مشتركة للمدير العام والمسؤول المركزي لحساب مؤشر تحقيق المستهدف حسب الأقاليم</p>
                             </div>
                             <button type="button" onclick="saveRegionTargetsFromAdmin()" class="px-5 py-2.5 rounded-xl bg-water-700 hover:bg-water-800 text-white text-xs font-extrabold">حفظ مستهدفات الأقاليم</button>
                         </div>
@@ -851,13 +924,17 @@
 
                     <!-- إدارة حسابات المستخدمين والصلاحيات -->
                     <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-                        <h3 class="text-base font-extrabold text-slate-900">إدارة حسابات المسؤولين والصلاحيات</h3>
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-900">إدارة حسابات المسؤولين والصلاحيات</h3>
+                            <p class="text-xs text-slate-500">إضافة حسابات جديدة وتحديد الأدوار الوظيفية وتعديل كلمات المرور للمستخدمين</p>
+                        </div>
                         <form id="user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                             <input type="text" id="usr-fullname" required placeholder="الاسم الكامل" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
                             <input type="text" id="usr-username" required placeholder="اسم المستخدم" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
                             <input type="text" id="usr-password" required placeholder="كلمة المرور" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
                             <select id="usr-role" onchange="onUserRoleFormChange()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
-                                <option value="central_admin">مدير عام / مسؤول مركزي</option>
+                                <option value="general_director">مدير عام</option>
+                                <option value="central_admin">مسؤول مركزي</option>
                                 <option value="region_reviewer">مسؤول مراجعة إقليم</option>
                                 <option value="directorate_user">مستخدم إدارة عامة</option>
                             </select>
@@ -901,13 +978,15 @@
         ];
 
         const OFFICIAL_REPORT_ITEMS = [
-            { id: "cat_seminars", group: null, name: "ندوات إرشاد الصرف والتوعية والاستبيانات", defaultTarget: 5, defaultNote: "" },
+            { id: "cat_seminars", group: null, name: "ندوات إرشاد الصرف والتوعية", defaultTarget: 5, defaultNote: "" },
+            { id: "cat_surveys", group: null, name: "استبيانات إرشاد الصرف", defaultTarget: 5, defaultNote: "" },
             { id: "cat_associations", group: null, name: "تكوين وتسليم روابط مستخدمي مجمعات الصرف", defaultTarget: 120, defaultNote: "" },
             { id: "cat_before_tile", group: "اجتماعات التوعية", name: "قبل تنفيذ شبكة الصرف المغطى", defaultTarget: 103, defaultNote: "" },
             { id: "cat_during_tile", group: "اجتماعات التوعية", name: "أثناء تنفيذ شبكة الصرف المغطى", defaultTarget: 75, defaultNote: "" },
             { id: "cat_after_tile", group: "اجتماعات التوعية", name: "بعد تنفيذ شبكة الصرف المغطى", defaultTarget: 124, defaultNote: "" },
             { id: "cat_open_drain", group: "اجتماعات التوعية", name: "الصرف المكشوف وصيانة الصرف البسيطة وقانون الري والصرف", defaultTarget: 152, defaultNote: "" },
-            { id: "cat_encroachments", group: "اجتماعات التوعية", name: "للمتعدين على أملاك الهيئة وحثهم على تقنين أوضاعهم", defaultTarget: 80, defaultNote: "" }
+            { id: "cat_encroachments", group: "اجتماعات التوعية", name: "للمتعدين على أملاك الهيئة وحثهم على تقنين أوضاعهم", defaultTarget: 80, defaultNote: "" },
+            { id: "cat_field_pass", group: null, name: "المرور الميداني على روابط مجمعات الصرف", defaultTarget: 50, defaultNote: "" }
         ];
 
         const FISCAL_MONTHS = [
@@ -950,7 +1029,8 @@
         ];
 
         const DEFAULT_USERS = [
-            { id: "u_admin", fullName: "مدير عام إرشاد الصرف", username: "admin", passwordHash: "123456", role: "central_admin", regionId: "", dirId: "", isActive: true },
+            { id: "u_admin", fullName: "مدير عام إرشاد الصرف", username: "admin", passwordHash: "123456", role: "general_director", regionId: "", dirId: "", isActive: true },
+            { id: "u_central", fullName: "مسؤول المتابعة المركزي", username: "central", passwordHash: "123456", role: "central_admin", regionId: "", dirId: "", isActive: true },
             { id: "u_east_rev", fullName: "مراجع إقليم شرق الدلتا", username: "east_rev", passwordHash: "123456", role: "region_reviewer", regionId: "إقليم شرق الدلتا", dirId: "", isActive: true },
             { id: "u_dir_user", fullName: "مهندس إرشاد شمال الشرقية", username: "dir_user", passwordHash: "123456", role: "directorate_user", regionId: "إقليم شرق الدلتا", dirId: "dir_east_1", isActive: true }
         ];
@@ -969,11 +1049,19 @@
 
         let pendingImages = [];
         let regionsChartInstance = null;
+        let reportChartInstances = {};
         let activeOfficialForm = "summary";
         let officialFormsTargets = JSON.parse(localStorage.getItem("drainage_official_forms_targets") || "{}");
         let officialFormsOverrides = JSON.parse(localStorage.getItem("drainage_official_forms_overrides") || "{}");
+        let manualForm1Seminars = JSON.parse(localStorage.getItem("drainage_manual_f1_seminars") || "[]");
+        let manualForm1Surveys = JSON.parse(localStorage.getItem("drainage_manual_f1_surveys") || "[]");
+        let manualForm4Rows = JSON.parse(localStorage.getItem("drainage_manual_f4_rows") || "[]");
 
         // ==================== دوال مساعدة ====================
+        function isTopLevelAdmin(role) {
+            return role === "general_director" || role === "central_admin";
+        }
+
         function getTodayStr() {
             const d = new Date();
             const y = d.getFullYear();
@@ -1006,13 +1094,13 @@
         function loadLocalState() {
             try {
                 const parsedUsers = JSON.parse(localStorage.getItem("drainage_users") || "null");
-                state.users = (Array.isArray(parsedUsers) && parsedUsers.length > 0) ? parsedUsers : DEFAULT_USERS;
+                state.users = (Array.isArray(parsedUsers) && parsedUsers.length > 0) ? parsedUsers : [...DEFAULT_USERS];
 
                 const parsedDirs = JSON.parse(localStorage.getItem("drainage_directorates") || "null");
-                state.directorates = (Array.isArray(parsedDirs) && parsedDirs.length > 0) ? parsedDirs : DEFAULT_DIRECTORATES;
+                state.directorates = (Array.isArray(parsedDirs) && parsedDirs.length > 0) ? parsedDirs : [...DEFAULT_DIRECTORATES];
 
                 const parsedEngs = JSON.parse(localStorage.getItem("drainage_engineerings") || "null");
-                state.engineerings = (Array.isArray(parsedEngs) && parsedEngs.length > 0) ? parsedEngs : DEFAULT_ENGINEERINGS;
+                state.engineerings = (Array.isArray(parsedEngs) && parsedEngs.length > 0) ? parsedEngs : [...DEFAULT_ENGINEERINGS];
 
                 const parsedActs = JSON.parse(localStorage.getItem("drainage_activities") || "[]");
                 state.activities = Array.isArray(parsedActs) ? parsedActs : [];
@@ -1031,9 +1119,9 @@
                 const savedTargets = JSON.parse(localStorage.getItem("drainage_targets") || "null");
                 state.targets = (Array.isArray(savedTargets) && savedTargets.length > 0) ? savedTargets : DEFAULT_REGIONS.map(r => ({ regionId: r, monthlyTarget: 25 }));
             } catch (e) {
-                state.users = DEFAULT_USERS;
-                state.directorates = DEFAULT_DIRECTORATES;
-                state.engineerings = DEFAULT_ENGINEERINGS;
+                state.users = [...DEFAULT_USERS];
+                state.directorates = [...DEFAULT_DIRECTORATES];
+                state.engineerings = [...DEFAULT_ENGINEERINGS];
                 state.categories = OFFICIAL_REPORT_ITEMS.map(item => ({
                     id: item.id,
                     name: item.name,
@@ -1058,6 +1146,99 @@
             } catch (e) {
                 showToast("تنبيه: مساحة التخزين المحلي ممتلئة، يُنصح بالربط مع Google Sheets", "error");
             }
+        }
+
+        // ==================== تغییر كلمة المرور ====================
+        function openPasswordModal() {
+            const modal = document.getElementById("password-modal");
+            const form = document.getElementById("change-password-form");
+            const errEl = document.getElementById("cp-error");
+            if (form) form.reset();
+            if (errEl) errEl.classList.add("hidden");
+            if (modal) {
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            }
+        }
+
+        function closePasswordModal() {
+            const modal = document.getElementById("password-modal");
+            if (modal) {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }
+        }
+
+        const cpForm = document.getElementById("change-password-form");
+        if (cpForm) {
+            cpForm.addEventListener("submit", function (e) {
+                e.preventDefault();
+                const u = state.currentUser;
+                if (!u) return;
+
+                const oldPass = String(document.getElementById("cp-old-pass").value || "").trim();
+                const newPass = String(document.getElementById("cp-new-pass").value || "").trim();
+                const confirmPass = String(document.getElementById("cp-confirm-pass").value || "").trim();
+                const errEl = document.getElementById("cp-error");
+
+                const storedUser = state.users.find(x => x.id === u.id || x.username === u.username);
+                const currentActualPass = storedUser ? String(storedUser.passwordHash || storedUser.password || "") : String(u.passwordHash || "");
+
+                if (oldPass !== currentActualPass) {
+                    errEl.textContent = "كلمة المرور الحالية غير صحيحة.";
+                    errEl.classList.remove("hidden");
+                    return;
+                }
+                if (newPass.length < 4) {
+                    errEl.textContent = "يجب أن تتكون كلمة المرور الجديدة من 4 أحرف أو أرقام على الأقل.";
+                    errEl.classList.remove("hidden");
+                    return;
+                }
+                if (newPass !== confirmPass) {
+                    errEl.textContent = "كلمة المرور الجديدة وتأكيدها غير متطابقتين.";
+                    errEl.classList.remove("hidden");
+                    return;
+                }
+
+                errEl.classList.add("hidden");
+
+                if (storedUser) {
+                    storedUser.passwordHash = newPass;
+                    pushToGoogleSheet("saveUser", storedUser);
+                } else {
+                    const updatedRecord = { ...u, passwordHash: newPass };
+                    state.users.push(updatedRecord);
+                    pushToGoogleSheet("saveUser", updatedRecord);
+                }
+
+                state.currentUser.passwordHash = newPass;
+                saveLocalState();
+                try {
+                    sessionStorage.setItem("drainage_session_user", JSON.stringify(state.currentUser));
+                } catch (err) {}
+
+                closePasswordModal();
+                showToast("تم تغيير كلمة المرور وحفظها بنجاح", "success");
+            });
+        }
+
+        function resetAnyUserPassword(userId) {
+            if (!isTopLevelAdmin(state.currentUser?.role)) return;
+            const targetUser = state.users.find(u => u.id === userId);
+            if (!targetUser) return;
+            const newPass = prompt(`أدخل كلمة المرور الجديدة للمستخدم (${targetUser.fullName}):`);
+            if (!newPass || String(newPass).trim().length < 4) {
+                if (newPass !== null) showToast("كلمة المرور يجب أن تكون 4 أحرف على الأقل", "error");
+                return;
+            }
+            targetUser.passwordHash = String(newPass).trim();
+            saveLocalState();
+            pushToGoogleSheet("saveUser", targetUser);
+            if (state.currentUser.id === targetUser.id) {
+                state.currentUser.passwordHash = targetUser.passwordHash;
+                try { sessionStorage.setItem("drainage_session_user", JSON.stringify(state.currentUser)); } catch (e) {}
+            }
+            showToast(`تم تحديث كلمة مرور (${targetUser.fullName}) بنجاح`, "success");
         }
 
         // ==================== الربط والمزامنة مع Google Sheets ====================
@@ -1150,13 +1331,6 @@
         }
 
         // ==================== تسجيل الدخول وإدارة الصلاحيات ====================
-        function fillDefaultAdminLogin() {
-            const uInp = document.getElementById("login-username");
-            const pInp = document.getElementById("login-password");
-            if (uInp) uInp.value = "admin";
-            if (pInp) pInp.value = "123456";
-        }
-
         function handleLoginSubmit(e) {
             if (e) e.preventDefault();
             if (!state.users || state.users.length === 0) loadLocalState();
@@ -1165,19 +1339,11 @@
             const password = String(document.getElementById("login-password")?.value || "").trim();
             const errBox = document.getElementById("login-error");
 
-            let user = state.users.find(u =>
+            const user = state.users.find(u =>
                 String(u.username || "").trim().toLowerCase() === username.toLowerCase() &&
                 String(u.passwordHash || u.password || "").trim() === password &&
                 u.isActive !== false
             );
-
-            // السماح بحسابات النظام الافتراضية دائمًا حتى لو تغير التخزين المحلي
-            if (!user) {
-                user = DEFAULT_USERS.find(u =>
-                    u.username.toLowerCase() === username.toLowerCase() &&
-                    u.passwordHash === password
-                );
-            }
 
             if (!user) {
                 if (errBox) {
@@ -1208,12 +1374,16 @@
             const u = state.currentUser;
             if (!u) return;
 
+            const isTopAdmin = isTopLevelAdmin(u.role);
+
             const roleLabels = {
-                central_admin: "مدير عام / مركزي",
+                general_director: "مدير عام",
+                central_admin: "مسؤول مركزي",
                 region_reviewer: "مراجع إقليم",
                 directorate_user: "مستخدم إدارة عامة"
             };
             const scopeLabels = {
+                general_director: "كافة الأقاليم والإدارات",
                 central_admin: "كافة الأقاليم والإدارات",
                 region_reviewer: normalizeRegionName(u.regionId),
                 directorate_user: getDirectorateName(u.dirId)
@@ -1232,17 +1402,17 @@
             if (bannerTitle) bannerTitle.textContent = `مرحبًا، ${u.fullName || u.username} (${roleLabels[u.role] || ""})`;
             if (bannerDesc) {
                 bannerDesc.textContent =
-                    u.role === "central_admin"
-                        ? "صلاحية كاملة: متابعة واعتماد كافة الأقاليم، تعديل المستهدفات، وإدارة المستخدمين والهيكل التنظيمي."
+                    isTopAdmin
+                        ? "صلاحية كاملة (مدير عام / مسؤول مركزي): متابعة واعتماد كافة الأقاليم، وتعديل المستهدفات، وإدارة الصلاحيات والمستخدمين والهيكل التنظيمي."
                         : u.role === "region_reviewer"
                             ? `نطاق الصلاحية: ${normalizeRegionName(u.regionId)} فقط (مراجعة واعتماد الأنشطة وإدارة إدارات الإقليم).`
                             : `نطاق الصلاحية: ${getDirectorateName(u.dirId)} فقط (تسجيل الأنشطة اليومية ومتابعة سجل الإدارة).`;
             }
 
-            // إخفاء شاشة إدارة الصلاحيات عن غير المدير العام
+            // إظهار شاشة إدارة الصلاحيات والمستهدفات للمدير العام والمسؤول المركزي معًا
             const adminBtn = document.getElementById("nav-btn-admin");
             if (adminBtn) {
-                if (u.role === "central_admin") adminBtn.classList.remove("hidden");
+                if (isTopAdmin) adminBtn.classList.remove("hidden");
                 else adminBtn.classList.add("hidden");
             }
 
@@ -1261,88 +1431,18 @@
             try { refreshAllViews(); } catch (e) { console.error(e); }
         }
 
-        document.getElementById("login-form").addEventListener("submit", function (e) {
-            e.preventDefault();
-            const username = String(document.getElementById("login-username").value || "").trim();
-            const password = String(document.getElementById("login-password").value || "").trim();
-            const errBox = document.getElementById("login-error");
-
-            const user = state.users.find(u => u.username === username && String(u.passwordHash) === password && u.isActive !== false);
-            if (!user) {
-                errBox.textContent = "اسم المستخدم أو كلمة المرور غير صحيحة.";
-                errBox.classList.remove("hidden");
-                return;
-            }
-
-            errBox.classList.add("hidden");
-            state.currentUser = user;
-            try {
-                sessionStorage.setItem("drainage_session_user", JSON.stringify(user));
-            } catch (err) {}
-
-            enterApp();
-        });
-
-        function enterApp() {
-            document.getElementById("login-screen").classList.add("hidden");
-            document.getElementById("app-screen").classList.remove("hidden");
-
-            const u = state.currentUser;
-            const roleLabels = {
-                central_admin: "مدير عام / مركزي",
-                region_reviewer: "مراجع إقليم",
-                directorate_user: "مستخدم إدارة عامة"
-            };
-            const scopeLabels = {
-                central_admin: "كافة الأقاليم والإدارات",
-                region_reviewer: normalizeRegionName(u.regionId),
-                directorate_user: getDirectorateName(u.dirId)
-            };
-
-            document.getElementById("user-display-name").textContent = u.fullName;
-            document.getElementById("user-display-role").textContent = roleLabels[u.role] || u.role;
-            document.getElementById("user-display-scope").textContent = scopeLabels[u.role] || "";
-
-            // ضبط بانر الصلاحيات
-            document.getElementById("banner-role-title").textContent = `مرحبًا، ${u.fullName} (${roleLabels[u.role]})`;
-            document.getElementById("banner-role-desc").textContent =
-                u.role === "central_admin"
-                    ? "صلاحية كاملة: متابعة واعتماد كافة الأقاليم، تعديل المستهدفات، وإدارة المستخدمين والهيكل التنظيمي."
-                    : u.role === "region_reviewer"
-                        ? `نطاق الصلاحية: ${normalizeRegionName(u.regionId)} فقط (مراجعة واعتماد الأنشطة وإدارة إدارات الإقليم).`
-                        : `نطاق الصلاحية: ${getDirectorateName(u.dirId)} فقط (تسجيل الأنشطة اليومية ومتابعة سجل الإدارة).`;
-
-            // إخفاء شاشة إدارة الصلاحيات عن غير المدير العام
-            const adminBtn = document.getElementById("nav-btn-admin");
-            if (adminBtn) {
-                if (u.role === "central_admin") adminBtn.classList.remove("hidden");
-                else adminBtn.classList.add("hidden");
-            }
-
-            // تهيئة التواريخ الافتراضية
-            const today = getTodayStr();
-            const currentMonth = today.slice(0, 7);
-            document.getElementById("act-date").value = today;
-            document.getElementById("tracking-date").value = today;
-            document.getElementById("ai-month").value = currentMonth;
-            document.getElementById("rep-date-from").value = `${today.slice(0, 4)}-07-01`;
-            document.getElementById("rep-date-to").value = today;
-
-            populateDropdownsByRole();
-            updateSyncBadge();
-            refreshAllViews();
-        }
-
         function logoutUser() {
             state.currentUser = null;
             try { sessionStorage.removeItem("drainage_session_user"); } catch (e) {}
             document.getElementById("app-screen").classList.add("hidden");
             document.getElementById("login-screen").classList.remove("hidden");
+            const passInput = document.getElementById("login-password");
+            if (passInput) passInput.value = "";
         }
 
         function getScopedActivities() {
             const u = state.currentUser;
-            if (!u || u.role === "central_admin") return state.activities;
+            if (!u || isTopLevelAdmin(u.role)) return state.activities;
             if (u.role === "region_reviewer") {
                 const reg = normalizeRegionName(u.regionId);
                 return state.activities.filter(a => normalizeRegionName(a.regionId) === reg);
@@ -1366,8 +1466,8 @@
 
         // ==================== التنقل بين الشاشات ====================
         function switchTab(tabId) {
-            if (tabId === "admin" && state.currentUser?.role !== "central_admin") {
-                showToast("عذرًا، هذه الشاشة مخصصة للمدير العام فقط", "error");
+            if (tabId === "admin" && !isTopLevelAdmin(state.currentUser?.role)) {
+                showToast("عذرًا، هذه الشاشة مخصصة للمدير العام والمسؤول المركزي فقط", "error");
                 return;
             }
             document.querySelectorAll(".tab-section").forEach(sec => sec.classList.add("hidden"));
@@ -1391,7 +1491,7 @@
                 report: ["التقرير الرسمي والنماذج والطباعة", "الجدول الإجمالي والنماذج (1، 2، 3، 4) بالاحتساب التلقائي القابل للتعديل"],
                 gallery: ["أرشيف الصور الميدانية", "مكتبة الصور الموثقة مصنفة حسب الإقليم ونوع النشاط والتاريخ"],
                 structure: ["إدارة الهيكل التنظيمي", "إضافة وتعديل وحذف الإدارات العامة والهندسات التابعة للأقاليم"],
-                admin: ["إدارة الصلاحيات والمستهدفات", "تحديد مستهدفات الأقاليم وإدارة حسابات المستخدمين"]
+                admin: ["إدارة الصلاحيات والمستهدفات", "صلاحية مشتركة للمدير العام والمسؤول المركزي لتحديد المستهدفات وإدارة الحسابات"]
             };
             if (titles[tabId]) {
                 document.getElementById("page-title").textContent = titles[tabId][0];
@@ -1416,15 +1516,15 @@
         // ==================== تعبئة القوائم المنسدلة وفق الصلاحيات ====================
         function populateDropdownsByRole() {
             const u = state.currentUser;
-            const allowedRegions = u.role === "central_admin"
+            const isTopAdmin = isTopLevelAdmin(u.role);
+            const allowedRegions = isTopAdmin
                 ? DEFAULT_REGIONS
                 : [normalizeRegionName(u.regionId)];
 
             // قائمة الأقاليم في نموذج التسجيل
             const actReg = document.getElementById("act-region");
             actReg.innerHTML = allowedRegions.map(r => `<option value="${r}">${r}</option>`).join("");
-            if (u.role !== "central_admin") actReg.disabled = true;
-            else actReg.disabled = false;
+            actReg.disabled = !isTopAdmin;
             onActRegionChange();
 
             // قائمة التصنيفات في نموذج التسجيل
@@ -1432,7 +1532,7 @@
             actCat.innerHTML = state.categories.map(c => `<option value="${c.name}">${c.name}</option>`).join("");
 
             // فلاتر الأقاليم والتصنيفات في السجل والتقرير والأرشيف
-            const regionOptionsAll = (u.role === "central_admin" ? `<option value="">كل الأقاليم</option>` : "") +
+            const regionOptionsAll = (isTopAdmin ? `<option value="">كل الأقاليم</option>` : "") +
                 allowedRegions.map(r => `<option value="${r}">${r}</option>`).join("");
 
             ["filter-region", "rep-region", "gal-filter-region"].forEach(id => {
@@ -1464,8 +1564,7 @@
             dirSel.innerHTML = dirs.length
                 ? dirs.map(d => `<option value="${d.id}">${d.name}</option>`).join("")
                 : `<option value="">لا توجد إدارات مسجلة</option>`;
-            if (u.role === "directorate_user") dirSel.disabled = true;
-            else dirSel.disabled = false;
+            dirSel.disabled = (u.role === "directorate_user");
             onActDirChange();
         }
 
@@ -1484,7 +1583,7 @@
             generateOfficialReport();
             renderGallery();
             renderStructureTree();
-            if (state.currentUser?.role === "central_admin") renderAdminSection();
+            if (isTopLevelAdmin(state.currentUser?.role)) renderAdminSection();
         }
 
         // ==================== 1. منطق لوحة المتابعة الرئيسية ====================
@@ -1522,7 +1621,7 @@
             if (!container) return;
 
             const u = state.currentUser;
-            const regionsToShow = u.role === "central_admin" ? DEFAULT_REGIONS : [normalizeRegionName(u.regionId)];
+            const regionsToShow = isTopLevelAdmin(u.role) ? DEFAULT_REGIONS : [normalizeRegionName(u.regionId)];
             const totalAll = validActs.length;
 
             container.innerHTML = regionsToShow.map(reg => {
@@ -1621,6 +1720,43 @@
             }
         }
 
+        function renderRecentActivities(scoped) {
+            const container = document.getElementById("recent-activities-list");
+            if (!container) return;
+            const recent = [...scoped].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 6);
+            if (recent.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">لا توجد أنشطة مسجلة حتى الآن. ابدأ بتسجيل أول نشاط من القائمة الجانبية.</p>`;
+                return;
+            }
+            container.innerHTML = recent.map(a => `
+                <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start justify-between gap-2">
+                    <div>
+                        <span class="text-[11px] font-extrabold text-water-800">${normalizeRegionName(a.regionId)} • ${getDirectorateName(a.dirId)}</span>
+                        <p class="text-xs font-bold text-slate-900 mt-0.5">${a.reportType === "sent_no_activity" ? "تم الإرسال - لا يوجد نشاط" : (a.title || a.category)}</p>
+                        <p class="text-[11px] text-slate-500 line-clamp-1">${a.description}</p>
+                    </div>
+                    <span class="text-[11px] font-bold text-slate-500 shrink-0">${a.date}</span>
+                </div>
+            `).join("");
+        }
+
+        // ==================== 2. تسجيل وتعديل الأنشطة ====================
+        function toggleReportTypeFields() {
+            const val = document.querySelector('input[name="reportType"]:checked')?.value || "activity";
+            const fields = document.getElementById("activity-details-fields");
+            const lblAct = document.getElementById("lbl-type-activity");
+            const lblNone = document.getElementById("lbl-type-none");
+            if (val === "sent_no_activity") {
+                fields.classList.add("hidden");
+                lblNone.className = "cursor-pointer border-2 border-water-600 bg-water-50/70 rounded-2xl p-3.5 flex items-center gap-3";
+                lblAct.className = "cursor-pointer border-2 border-slate-200 bg-white rounded-2xl p-3.5 flex items-center gap-3";
+            } else {
+                fields.classList.remove("hidden");
+                lblAct.className = "cursor-pointer border-2 border-water-600 bg-water-50/70 rounded-2xl p-3.5 flex items-center gap-3";
+                lblNone.className = "cursor-pointer border-2 border-slate-200 bg-white rounded-2xl p-3.5 flex items-center gap-3";
+            }
+        }
+
         function handleImagesSelected(event) {
             const files = Array.from(event.target.files || []);
             files.forEach(file => {
@@ -1681,6 +1817,14 @@
             const planStatus = document.getElementById("act-plan-status").value;
             const title = String(document.getElementById("act-title").value || "").trim();
             const beneficiariesVal = document.getElementById("act-beneficiaries").value;
+            const governorate = String(document.getElementById("act-governorate")?.value || "").trim();
+            const area = String(document.getElementById("act-area")?.value || "").trim();
+            const location = String(document.getElementById("act-location")?.value || "").trim();
+            const surveyResult = String(document.getElementById("act-survey-result")?.value || "").trim();
+            const drainName = String(document.getElementById("act-drain-name")?.value || "").trim();
+            const collectorNum = String(document.getElementById("act-collector-num")?.value || "").trim();
+            const collectorAreaVal = document.getElementById("act-collector-area")?.value;
+            const chambersCountVal = document.getElementById("act-chambers-count")?.value;
             const description = String(document.getElementById("act-description").value || "").trim();
             const notes = String(document.getElementById("act-notes").value || "").trim();
 
@@ -1708,8 +1852,16 @@
                 category: reportType === "sent_no_activity" ? "" : category,
                 planStatus: reportType === "sent_no_activity" ? "within_plan" : planStatus,
                 beneficiaries: beneficiariesVal !== "" ? Number(beneficiariesVal) : null,
+                governorate,
+                area,
+                location,
+                surveyResult,
+                drainName,
+                collectorNum,
+                collectorArea: collectorAreaVal !== "" && collectorAreaVal !== undefined ? Number(collectorAreaVal) : 0,
+                chambersCount: chambersCountVal !== "" && chambersCountVal !== undefined ? Number(chambersCountVal) : 0,
                 notes,
-                workflowStatus: existing ? existing.workflowStatus : (state.currentUser.role === "central_admin" ? "approved" : "pending"),
+                workflowStatus: existing ? existing.workflowStatus : (isTopLevelAdmin(state.currentUser.role) ? "approved" : "pending"),
                 images: [...pendingImages],
                 createdBy: existing ? existing.createdBy : state.currentUser.id,
                 createdAt: existing ? existing.createdAt : now,
@@ -1772,6 +1924,14 @@
             document.getElementById("act-plan-status").value = act.planStatus || "within_plan";
             document.getElementById("act-title").value = act.title || "";
             document.getElementById("act-beneficiaries").value = act.beneficiaries !== null ? act.beneficiaries : "";
+            if (document.getElementById("act-governorate")) document.getElementById("act-governorate").value = act.governorate || "";
+            if (document.getElementById("act-area")) document.getElementById("act-area").value = act.area || "";
+            if (document.getElementById("act-location")) document.getElementById("act-location").value = act.location || "";
+            if (document.getElementById("act-survey-result")) document.getElementById("act-survey-result").value = act.surveyResult || "";
+            if (document.getElementById("act-drain-name")) document.getElementById("act-drain-name").value = act.drainName || "";
+            if (document.getElementById("act-collector-num")) document.getElementById("act-collector-num").value = act.collectorNum || "";
+            if (document.getElementById("act-collector-area")) document.getElementById("act-collector-area").value = act.collectorArea || "";
+            if (document.getElementById("act-chambers-count")) document.getElementById("act-chambers-count").value = act.chambersCount || "";
             document.getElementById("act-description").value = act.description || "";
             document.getElementById("act-notes").value = act.notes || "";
 
@@ -1797,7 +1957,7 @@
         function approveActivity(id, status) {
             const u = state.currentUser;
             if (u.role === "directorate_user") {
-                showToast("صلاحية الاعتماد مخصصة لمراجع الإقليم أو المدير العام", "error");
+                showToast("صلاحية الاعتماد مخصصة لمراجع الإقليم أو المدير العام / المسؤول المركزي", "error");
                 return;
             }
             const act = state.activities.find(a => a.id === id);
@@ -1976,14 +2136,12 @@
             const withinCount = list.filter(a => (a.planStatus || "within_plan") === "within_plan").length;
             const outsideCount = list.filter(a => a.planStatus === "outside_plan").length;
 
-            // تجميع حسب التصنيف
             const byCat = {};
             list.forEach(a => {
                 const c = a.category || "أخرى";
                 byCat[c] = (byCat[c] || 0) + 1;
             });
 
-            // استخراج الكلمات المفتاحية المتكررة من الأوصاف الفعلية
             const keywords = ["الصرف المغطى", "الروابط", "الصرف المكشوف", "التعديات", "تقنين", "ندوة", "توعية", "صيانة", "مجمع"];
             const foundTopics = keywords.map(kw => ({
                 kw,
@@ -2017,7 +2175,7 @@
             `;
         }
 
-        // ==================== 6. التقرير الرسمي والنماذج الأربعة (احتساب تلقائي + تعديل يدوي) ====================
+        // ==================== 6. التقرير الرسمي والنماذج الأربعة ====================
         function switchOfficialForm(formKey) {
             activeOfficialForm = formKey;
             document.querySelectorAll(".form-switch-btn").forEach(btn => {
@@ -2172,7 +2330,6 @@
                 return true;
             });
 
-            // بناء صفوف الجدول الإجمالي الرسمي
             const tbody = document.getElementById("official-summary-tbody");
             const orderedItems = OFFICIAL_REPORT_ITEMS.map(def => {
                 const saved = state.categories.find(c => c.id === def.id || String(c.name).trim() === def.name);
@@ -2188,7 +2345,7 @@
             const awarenessRowspan = orderedItems.filter(i => i.group === "اجتماعات التوعية").length;
             let awarenessRendered = false;
             let sumTarget = 0, sumWithin = 0, sumOutside = 0, sumTotal = 0;
-            const canEditMeta = state.currentUser && (state.currentUser.role === "central_admin" || state.currentUser.role === "region_reviewer");
+            const canEditMeta = state.currentUser && (isTopLevelAdmin(state.currentUser.role) || state.currentUser.role === "region_reviewer");
 
             const rowsHtml = orderedItems.map(item => {
                 const matchingActs = validActivities.filter(a => String(a.category || "").trim() === String(item.name).trim());
@@ -2276,7 +2433,6 @@
                 </tr>
             `;
 
-            // عرض البيان التفصيلي والصور
             const detContainer = document.getElementById("rep-detailed-activities");
             if (detContainer) {
                 if (validActivities.length === 0) {
@@ -2317,310 +2473,607 @@
             if (summarySec) summarySec.classList.add("hidden");
             if (detailedSec) detailedSec.classList.add("hidden");
 
+            const fromDate = document.getElementById("rep-date-from")?.value || "";
+            const toDate = document.getElementById("rep-date-to")?.value || "";
+            const periodText = `خلال الفترة من ${fromDate || "  /  /  "} إلى ${toDate || "  /  /  "}`;
+            const refDate = toDate || getTodayStr();
+            const currentMonthPrefix = refDate.slice(0, 7);
+
             const allScoped = getScopedActivities().filter(a => {
                 if (a.reportType === "sent_no_activity") return false;
                 if (selectedRegion && normalizeRegionName(a.regionId) !== selectedRegion) return false;
                 return true;
             });
 
-            const dirs = state.directorates.filter(d => d.isActive !== false && (!selectedRegion || normalizeRegionName(d.regionId) === selectedRegion));
-            const canEdit = state.currentUser && (state.currentUser.role === "central_admin" || state.currentUser.role === "region_reviewer");
-            const monthHeadersHtml = FISCAL_MONTHS.map(m => `<th class="border border-slate-800 p-1.5 min-w-[46px]">${m.label}</th>`).join("");
+            const periodFiltered = allScoped.filter(a => {
+                if (fromDate && a.date < fromDate) return false;
+                if (toDate && a.date > toDate) return false;
+                return true;
+            });
 
+            const canEdit = state.currentUser && (isTopLevelAdmin(state.currentUser.role) || state.currentUser.role === "region_reviewer");
+            const regionsList = selectedRegion ? [selectedRegion] : DEFAULT_REGIONS;
+
+            const getVal = (key, autoVal) => {
+                if (officialFormsOverrides[key] !== undefined && officialFormsOverrides[key] !== "") {
+                    return Number(officialFormsOverrides[key]);
+                }
+                return autoVal;
+            };
+            const isOver = (key) => officialFormsOverrides[key] !== undefined && officialFormsOverrides[key] !== "";
+            const editableCell = (key, val, autoVal, extraCls = "") => {
+                if (!canEdit) return `<td class="border border-slate-800 p-1.5 ${extraCls}">${val}</td>`;
+                return `
+                    <td class="border border-slate-800 p-1 ${extraCls}">
+                        <input type="number" step="any" min="0" value="${val}" title="تلقائي: ${autoVal} (امسح للعودة للتلقائي)" onchange="saveOfficialOverride('${key}', this.value)" class="w-14 text-center border ${isOver(key) ? 'border-amber-500 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white'} rounded py-0.5 text-[11px] font-bold no-print">
+                        <span class="hidden print:inline">${val}</span>
+                    </td>
+                `;
+            };
+
+            // ==================== نموذج (1): ندوات واستبيانات إرشاد الصرف (جدولان مستقلان) ====================
             if (formKey === "form1") {
-                let rowsHtml = "";
-                let idx = 1;
-                let grandTarget = 0, grandWithin = 0, grandOutside = 0;
-
-                dirs.forEach(dir => {
-                    const engs = state.engineerings.filter(e => e.dirId === dir.id && e.isActive !== false);
-                    const rowList = engs.length > 0 ? engs : [{ id: "all_" + dir.id, name: "عام الإدارة" }];
-                    rowList.forEach(eng => {
-                        const rowKey = `f1_${fiscalStartYear}_${dir.id}_${eng.id}`;
-                        const target = Number(officialFormsTargets[rowKey]) || 0;
-                        const stats = getMonthlyCountsForRow(allScoped, fiscalStartYear, a => {
-                            const cat = String(a.category || "");
-                            const isSeminar = cat.includes("ندوات إرشاد الصرف") || cat.includes("ندوة");
-                            const matchDir = a.dirId === dir.id;
-                            const matchEng = eng.id.startsWith("all_") ? true : a.engId === eng.id;
-                            return isSeminar && matchDir && matchEng;
-                        }, rowKey);
-                        grandTarget += target;
-                        grandWithin += stats.totalWithin;
-                        grandOutside += stats.totalOutside;
-                        const pct = target > 0 ? ((stats.totalWithin / target) * 100).toFixed(1) : "0.0";
-
-                        rowsHtml += `
-                            <tr class="hover:bg-slate-50">
-                                <td class="border border-slate-800 p-1.5">${idx++}</td>
-                                <td class="border border-slate-800 p-1.5 font-bold text-right">${dir.name}</td>
-                                <td class="border border-slate-800 p-1.5 text-right">${eng.name}</td>
-                                <td class="border border-slate-800 p-1.5 font-extrabold">
-                                    ${canEdit ? `<input type="number" min="0" value="${target}" onchange="saveFormMonthlyTarget('${rowKey}', this.value)" class="w-12 text-center border border-slate-300 rounded no-print"><span class="hidden print:inline">${target}</span>` : target}
-                                </td>
-                                ${renderEditableFormRowCells(stats, canEdit)}
-                                <td class="border border-slate-800 p-1.5 font-extrabold text-water-900">${pct}%</td>
-                            </tr>
-                        `;
-                    });
+                const seminarActs = periodFiltered.filter(a => {
+                    const cat = String(a.category || "");
+                    return cat.includes("ندوات") || cat.includes("ندوة");
+                });
+                const surveyActs = periodFiltered.filter(a => {
+                    const cat = String(a.category || "");
+                    return cat.includes("استبيان");
                 });
 
-                const grandPct = grandTarget > 0 ? ((grandWithin / grandTarget) * 100).toFixed(1) : "0.0";
-                container.innerHTML = `
-                    <div class="border-2 border-slate-800 rounded-xl p-4 bg-white">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-300 pb-2">
-                            <div>
-                                <span class="inline-block px-2.5 py-0.5 rounded bg-water-900 text-white text-xs font-extrabold">نموذج رقم (1)</span>
-                                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">خطة برنامج الندوات واستبيانات إرشاد الصرف للعام المالي ${fiscalStartYear} / ${fiscalStartYear + 1}</h3>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold text-slate-600">الفترة: من 1 / 7 / ${fiscalStartYear} حتى 30 / 6 / ${fiscalStartYear + 1}</span>
-                                ${canEdit ? `<button type="button" onclick="resetFormOverrides('f1_${fiscalStartYear}_')" class="no-print px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">إعادة للاحتساب التلقائي</button>` : ""}
-                            </div>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-center border-2 border-slate-800 text-[11px] font-bold">
-                                <thead class="bg-slate-100 text-slate-900 font-extrabold">
-                                    <tr>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">م</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">الإدارة العامة للصرف</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">الهندسة / المركز</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">المستهدف</th>
-                                        <th colspan="12" class="border border-slate-800 p-1.5">البرنامج الزمني والتنفيذ الشهري (تلقائي قابل للتعديل)</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">المنفذ طبقًا للمستهدف</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">خارج الخطة</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">نسبة التحقيق %</th>
-                                    </tr>
-                                    <tr>${monthHeadersHtml}</tr>
-                                </thead>
-                                <tbody>
-                                    ${rowsHtml || `<tr><td colspan="19" class="p-4 text-slate-500">لا توجد إدارات مسجلة في هذا النطاق</td></tr>`}
-                                    <tr class="bg-water-50 font-extrabold text-water-950 border-t-2 border-slate-800">
-                                        <td colspan="3" class="border border-slate-800 p-2">الإجمالي العام</td>
-                                        <td class="border border-slate-800 p-2">${grandTarget}</td>
-                                        <td colspan="12" class="border border-slate-800 p-2 text-slate-600">إجمالي المنفذ الفعلي خلال العام المالي: ${grandWithin + grandOutside}</td>
-                                        <td class="border border-slate-800 p-2">${grandWithin}</td>
-                                        <td class="border border-slate-800 p-2">${grandOutside}</td>
-                                        <td class="border border-slate-800 p-2">${grandPct}%</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                `;
-            } else if (formKey === "form2") {
-                let rowsHtml = "";
-                let idx = 1;
-                let grandTarget = 0, grandWithin = 0, grandOutside = 0;
+                const semRows = seminarActs.map((a, i) => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="border border-slate-800 p-2">${i + 1}</td>
+                        <td class="border border-slate-800 p-2 font-bold">${normalizeRegionName(a.regionId)}</td>
+                        <td class="border border-slate-800 p-2 font-bold text-right">${getDirectorateName(a.dirId)}</td>
+                        <td class="border border-slate-800 p-2">${a.governorate || "-"}</td>
+                        <td class="border border-slate-800 p-2 whitespace-nowrap">${a.date}</td>
+                        <td class="border border-slate-800 p-2 text-right">${a.location || a.title || "-"}</td>
+                        <td class="border border-slate-800 p-2 text-right">${a.area || getEngineeringName(a.engId) || "-"}</td>
+                    </tr>
+                `).join("");
 
-                dirs.forEach(dir => {
-                    const rowKey = `f2_${fiscalStartYear}_${dir.id}`;
-                    const target = Number(officialFormsTargets[rowKey]) || 0;
-                    const stats = getMonthlyCountsForRow(allScoped, fiscalStartYear, a => {
-                        const cat = String(a.category || "");
-                        return (cat.includes("روابط") || cat.includes("مجمعات")) && a.dirId === dir.id;
-                    }, rowKey);
-                    grandTarget += target;
-                    grandWithin += stats.totalWithin;
-                    grandOutside += stats.totalOutside;
-                    const pct = target > 0 ? ((stats.totalWithin / target) * 100).toFixed(1) : "0.0";
-
-                    rowsHtml += `
-                        <tr class="hover:bg-slate-50">
-                            <td class="border border-slate-800 p-1.5">${idx++}</td>
-                            <td class="border border-slate-800 p-1.5 font-bold text-right">${normalizeRegionName(dir.regionId)}</td>
-                            <td class="border border-slate-800 p-1.5 font-bold text-right">${dir.name}</td>
-                            <td class="border border-slate-800 p-1.5 font-extrabold">
-                                ${canEdit ? `<input type="number" min="0" value="${target}" onchange="saveFormMonthlyTarget('${rowKey}', this.value)" class="w-12 text-center border border-slate-300 rounded no-print"><span class="hidden print:inline">${target}</span>` : target}
+                const manualSemRows = manualForm1Seminars
+                    .filter(r => !selectedRegion || normalizeRegionName(r.region) === selectedRegion)
+                    .map((r, idx) => `
+                        <tr class="bg-amber-50/40">
+                            <td class="border border-slate-800 p-2">${seminarActs.length + idx + 1}</td>
+                            <td class="border border-slate-800 p-2 font-bold">${r.region}</td>
+                            <td class="border border-slate-800 p-2 font-bold text-right">${r.directorate}</td>
+                            <td class="border border-slate-800 p-2">${r.governorate}</td>
+                            <td class="border border-slate-800 p-2 whitespace-nowrap">${r.date}</td>
+                            <td class="border border-slate-800 p-2 text-right">${r.location}</td>
+                            <td class="border border-slate-800 p-2 text-right flex items-center justify-between gap-1">
+                                <span>${r.area}</span>
+                                ${canEdit ? `<button type="button" onclick="deleteManualFormRow('sem', ${idx})" class="no-print text-rose-600 font-bold text-[10px]">✕</button>` : ""}
                             </td>
-                            ${renderEditableFormRowCells(stats, canEdit)}
-                            <td class="border border-slate-800 p-1.5 font-extrabold text-water-900">${pct}%</td>
                         </tr>
-                    `;
-                });
+                    `).join("");
 
-                const grandPct = grandTarget > 0 ? ((grandWithin / grandTarget) * 100).toFixed(1) : "0.0";
+                const survRows = surveyActs.map((a, i) => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="border border-slate-800 p-2">${i + 1}</td>
+                        <td class="border border-slate-800 p-2 font-bold">${normalizeRegionName(a.regionId)}</td>
+                        <td class="border border-slate-800 p-2 font-bold text-right">${getDirectorateName(a.dirId)}</td>
+                        <td class="border border-slate-800 p-2">${a.governorate || "-"}</td>
+                        <td class="border border-slate-800 p-2 whitespace-nowrap">${a.date}</td>
+                        <td class="border border-slate-800 p-2 text-right">${a.location || a.title || "-"}</td>
+                        <td class="border border-slate-800 p-2 text-right">${a.area || getEngineeringName(a.engId) || "-"}</td>
+                        <td class="border border-slate-800 p-2 text-right font-bold text-water-900">${a.surveyResult || a.notes || a.description || "-"}</td>
+                    </tr>
+                `).join("");
+
+                const manualSurvRows = manualForm1Surveys
+                    .filter(r => !selectedRegion || normalizeRegionName(r.region) === selectedRegion)
+                    .map((r, idx) => `
+                        <tr class="bg-amber-50/40">
+                            <td class="border border-slate-800 p-2">${surveyActs.length + idx + 1}</td>
+                            <td class="border border-slate-800 p-2 font-bold">${r.region}</td>
+                            <td class="border border-slate-800 p-2 font-bold text-right">${r.directorate}</td>
+                            <td class="border border-slate-800 p-2">${r.governorate}</td>
+                            <td class="border border-slate-800 p-2 whitespace-nowrap">${r.date}</td>
+                            <td class="border border-slate-800 p-2 text-right">${r.location}</td>
+                            <td class="border border-slate-800 p-2 text-right">${r.area}</td>
+                            <td class="border border-slate-800 p-2 text-right font-bold text-water-900 flex items-center justify-between gap-1">
+                                <span>${r.result}</span>
+                                ${canEdit ? `<button type="button" onclick="deleteManualFormRow('surv', ${idx})" class="no-print text-rose-600 font-bold text-[10px]">✕</button>` : ""}
+                            </td>
+                        </tr>
+                    `).join("");
+
                 container.innerHTML = `
-                    <div class="border-2 border-slate-800 rounded-xl p-4 bg-white">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-300 pb-2">
-                            <div>
-                                <span class="inline-block px-2.5 py-0.5 rounded bg-emerald-800 text-white text-xs font-extrabold">نموذج رقم (2)</span>
-                                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">خطة تكوين روابط مستخدمي مجمعات الصرف واستلام المجمعات للعام المالي ${fiscalStartYear} / ${fiscalStartYear + 1}</h3>
+                    <div class="space-y-6">
+                        <div class="text-center border-b-2 border-slate-800 pb-3">
+                            <span class="inline-block px-3 py-0.5 rounded bg-water-900 text-white text-xs font-extrabold">نموذج رقم (1)</span>
+                            <h3 class="text-base sm:text-lg font-extrabold text-slate-950 mt-1">ندوات واستبيانات إرشاد الصرف ${periodText}</h3>
+                        </div>
+
+                        <!-- أولًا: جدول بيان الندوات -->
+                        <div class="border-2 border-slate-800 rounded-xl p-4 bg-white space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="text-sm font-extrabold text-water-950">أولًا: بيان الندوات (الإجمالي: ${seminarActs.length + manualForm1Seminars.length})</h4>
+                                ${canEdit ? `<button type="button" onclick="addManualForm1Seminar()" class="no-print px-3 py-1.5 rounded-lg bg-water-700 hover:bg-water-800 text-white text-xs font-bold">+ إضافة صف ندوة يدوي</button>` : ""}
                             </div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold text-slate-600">الفترة: من 1 / 7 / ${fiscalStartYear} حتى 30 / 6 / ${fiscalStartYear + 1}</span>
-                                ${canEdit ? `<button type="button" onclick="resetFormOverrides('f2_${fiscalStartYear}_')" class="no-print px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">إعادة للاحتساب التلقائي</button>` : ""}
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-center border-2 border-slate-800 text-xs font-bold">
+                                    <thead class="bg-slate-100 text-slate-950 font-extrabold">
+                                        <tr>
+                                            <th rowspan="2" class="border border-slate-800 p-2 w-10">م</th>
+                                            <th rowspan="2" class="border border-slate-800 p-2">الإقليم</th>
+                                            <th rowspan="2" class="border border-slate-800 p-2">الإدارة العامة لصرف</th>
+                                            <th colspan="4" class="border border-slate-800 p-2 bg-water-50">بيانات الندوات</th>
+                                        </tr>
+                                        <tr>
+                                            <th class="border border-slate-800 p-2">المحافظة</th>
+                                            <th class="border border-slate-800 p-2">تاريخ انعقاد الندوة</th>
+                                            <th class="border border-slate-800 p-2">مكان انعقاد الندوة</th>
+                                            <th class="border border-slate-800 p-2">المنطقة</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${(semRows + manualSemRows) || `<tr><td colspan="7" class="p-4 text-slate-400">لا توجد ندوات مسجلة في هذه الفترة</td></tr>`}
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-center border-2 border-slate-800 text-[11px] font-bold">
-                                <thead class="bg-slate-100 text-slate-900 font-extrabold">
-                                    <tr>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">م</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">الإقليم</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">الإدارة العامة للصرف</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">المستهدف</th>
-                                        <th colspan="12" class="border border-slate-800 p-1.5">البرنامج الزمني الشهري (تلقائي قابل للتعديل)</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">المنفذ طبقًا للمستهدف</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">خارج الخطة</th>
-                                        <th rowspan="2" class="border border-slate-800 p-1.5">نسبة التحقيق %</th>
-                                    </tr>
-                                    <tr>${monthHeadersHtml}</tr>
-                                </thead>
-                                <tbody>
-                                    ${rowsHtml || `<tr><td colspan="19" class="p-4 text-slate-500">لا توجد بيانات</td></tr>`}
-                                    <tr class="bg-emerald-50 font-extrabold text-emerald-950 border-t-2 border-slate-800">
-                                        <td colspan="3" class="border border-slate-800 p-2">الإجمالي العام</td>
-                                        <td class="border border-slate-800 p-2">${grandTarget}</td>
-                                        <td colspan="12" class="border border-slate-800 p-2">إجمالي المنفذ: ${grandWithin + grandOutside}</td>
-                                        <td class="border border-slate-800 p-2">${grandWithin}</td>
-                                        <td class="border border-slate-800 p-2">${grandOutside}</td>
-                                        <td class="border border-slate-800 p-2">${grandPct}%</td>
-                                    </tr>
-                                </tbody>
-                            </table>
+
+                        <!-- ثانيًا: جدول بيان الاستبيانات -->
+                        <div class="border-2 border-slate-800 rounded-xl p-4 bg-white space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="text-sm font-extrabold text-emerald-950">ثانيًا: بيان الاستبيانات (الإجمالي: ${surveyActs.length + manualForm1Surveys.length})</h4>
+                                ${canEdit ? `<button type="button" onclick="addManualForm1Survey()" class="no-print px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">+ إضافة صف استبيان يدوي</button>` : ""}
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-center border-2 border-slate-800 text-xs font-bold">
+                                    <thead class="bg-slate-100 text-slate-950 font-extrabold">
+                                        <tr>
+                                            <th rowspan="2" class="border border-slate-800 p-2 w-10">م</th>
+                                            <th rowspan="2" class="border border-slate-800 p-2">الإقليم</th>
+                                            <th rowspan="2" class="border border-slate-800 p-2">الإدارة العامة لصرف</th>
+                                            <th colspan="5" class="border border-slate-800 p-2 bg-emerald-50">بيانات الاستبيانات</th>
+                                        </tr>
+                                        <tr>
+                                            <th class="border border-slate-800 p-2">المحافظة</th>
+                                            <th class="border border-slate-800 p-2">تاريخ العمل</th>
+                                            <th class="border border-slate-800 p-2">مكان عمل الاستبيان</th>
+                                            <th class="border border-slate-800 p-2">المنطقة</th>
+                                            <th class="border border-slate-800 p-2">نتيجة الاستبيان</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${(survRows + manualSurvRows) || `<tr><td colspan="8" class="p-4 text-slate-400">لا توجد استبيانات مسجلة في هذه الفترة</td></tr>`}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 `;
-            } else if (formKey === "form3") {
-                const awarenessTypes = OFFICIAL_REPORT_ITEMS.filter(it => it.group === "اجتماعات التوعية");
-                let grandTarget = 0, grandWithin = 0, grandOutside = 0;
+            }
 
-                const rowsHtml = awarenessTypes.map((item, idx) => {
-                    const rowKey = `f3_${fiscalStartYear}_${item.id}`;
-                    const savedCat = state.categories.find(c => String(c.name || "").trim() === item.name);
-                    const target = officialFormsTargets[rowKey] !== undefined
-                        ? Number(officialFormsTargets[rowKey])
-                        : (savedCat ? Number(savedCat.monthlyTarget) : item.defaultTarget);
+            // ==================== نموذج (2): تكوين روابط المنتفعين على مجمعات الصرف المغطى + تخطيط (2) ====================
+            else if (formKey === "form2") {
+                const assocActs = allScoped.filter(a => {
+                    const cat = String(a.category || "");
+                    return cat.includes("روابط") || cat.includes("مجمعات");
+                });
 
-                    const stats = getMonthlyCountsForRow(allScoped, fiscalStartYear, a => String(a.category || "").trim() === item.name, rowKey);
-                    grandTarget += target;
-                    grandWithin += stats.totalWithin;
-                    grandOutside += stats.totalOutside;
-                    const pct = target > 0 ? ((stats.totalWithin / target) * 100).toFixed(1) : "0.0";
+                let totals = {
+                    planYear: 0, planToDate: 0,
+                    prevWithinCnt: 0, prevWithinArea: 0, prevOutCnt: 0, prevOutArea: 0,
+                    currWithinCnt: 0, currWithinArea: 0, currOutCnt: 0, currOutArea: 0,
+                    totWithinCnt: 0, totWithinArea: 0, totOutCnt: 0, totOutArea: 0,
+                    grandCnt: 0, grandArea: 0
+                };
+
+                const chart2PlanData = [];
+                const chart2CurrData = [];
+
+                const rowsHtml = regionsList.map(reg => {
+                    const regActs = assocActs.filter(a => normalizeRegionName(a.regionId) === reg && a.date <= refDate);
+                    const prevActs = regActs.filter(a => !String(a.date || "").startsWith(currentMonthPrefix));
+                    const currActs = regActs.filter(a => String(a.date || "").startsWith(currentMonthPrefix));
+
+                    const sumArea = (arr) => arr.reduce((s, x) => s + (Number(x.collectorArea) || 0), 0);
+
+                    const autoPrevWithinCnt = prevActs.filter(a => (a.planStatus || "within_plan") === "within_plan").length;
+                    const autoPrevWithinArea = sumArea(prevActs.filter(a => (a.planStatus || "within_plan") === "within_plan"));
+                    const autoPrevOutCnt = prevActs.filter(a => a.planStatus === "outside_plan").length;
+                    const autoPrevOutArea = sumArea(prevActs.filter(a => a.planStatus === "outside_plan"));
+
+                    const autoCurrWithinCnt = currActs.filter(a => (a.planStatus || "within_plan") === "within_plan").length;
+                    const autoCurrWithinArea = sumArea(currActs.filter(a => (a.planStatus || "within_plan") === "within_plan"));
+                    const autoCurrOutCnt = currActs.filter(a => a.planStatus === "outside_plan").length;
+                    const autoCurrOutArea = sumArea(currActs.filter(a => a.planStatus === "outside_plan"));
+
+                    const k = (suffix) => `f2_${fiscalStartYear}_${reg}_${suffix}`;
+
+                    const planYear = getVal(k("planYear"), 20);
+                    const planToDate = getVal(k("planToDate"), 15);
+
+                    const prevWithinCnt = getVal(k("prevWithinCnt"), autoPrevWithinCnt);
+                    const prevWithinArea = getVal(k("prevWithinArea"), autoPrevWithinArea);
+                    const prevOutCnt = getVal(k("prevOutCnt"), autoPrevOutCnt);
+                    const prevOutArea = getVal(k("prevOutArea"), autoPrevOutArea);
+
+                    const currWithinCnt = getVal(k("currWithinCnt"), autoCurrWithinCnt);
+                    const currWithinArea = getVal(k("currWithinArea"), autoCurrWithinArea);
+                    const currOutCnt = getVal(k("currOutCnt"), autoCurrOutCnt);
+                    const currOutArea = getVal(k("currOutArea"), autoCurrOutArea);
+
+                    const totWithinCnt = prevWithinCnt + currWithinCnt;
+                    const totWithinArea = prevWithinArea + currWithinArea;
+                    const totOutCnt = prevOutCnt + currOutCnt;
+                    const totOutArea = prevOutArea + currOutArea;
+                    const grandCnt = totWithinCnt + totOutCnt;
+                    const grandArea = totWithinArea + totOutArea;
+
+                    totals.planYear += planYear;
+                    totals.planToDate += planToDate;
+                    totals.prevWithinCnt += prevWithinCnt;
+                    totals.prevWithinArea += prevWithinArea;
+                    totals.prevOutCnt += prevOutCnt;
+                    totals.prevOutArea += prevOutArea;
+                    totals.currWithinCnt += currWithinCnt;
+                    totals.currWithinArea += currWithinArea;
+                    totals.currOutCnt += currOutCnt;
+                    totals.currOutArea += currOutArea;
+                    totals.totWithinCnt += totWithinCnt;
+                    totals.totWithinArea += totWithinArea;
+                    totals.totOutCnt += totOutCnt;
+                    totals.totOutArea += totOutArea;
+                    totals.grandCnt += grandCnt;
+                    totals.grandArea += grandArea;
+
+                    chart2PlanData.push(planToDate);
+                    chart2CurrData.push(currWithinCnt + currOutCnt);
 
                     return `
                         <tr class="hover:bg-slate-50">
-                            <td class="border border-slate-800 p-2">${idx + 1}</td>
-                            <td class="border border-slate-800 p-2 font-extrabold text-right text-slate-900">${item.name}</td>
-                            <td class="border border-slate-800 p-2 font-extrabold">
-                                ${canEdit ? `<input type="number" min="0" value="${target}" onchange="saveFormMonthlyTarget('${rowKey}', this.value)" class="w-14 text-center border border-slate-300 rounded no-print"><span class="hidden print:inline">${target}</span>` : target}
-                            </td>
-                            ${renderEditableFormRowCells(stats, canEdit)}
-                            <td class="border border-slate-800 p-2 font-extrabold text-water-900">${pct}%</td>
+                            <td class="border border-slate-800 p-2 font-extrabold text-right whitespace-nowrap">${reg}</td>
+                            ${editableCell(k("planYear"), planYear, 20)}
+                            ${editableCell(k("planToDate"), planToDate, 15)}
+                            ${editableCell(k("prevWithinCnt"), prevWithinCnt, autoPrevWithinCnt)}
+                            ${editableCell(k("prevWithinArea"), prevWithinArea, autoPrevWithinArea)}
+                            ${editableCell(k("prevOutCnt"), prevOutCnt, autoPrevOutCnt)}
+                            ${editableCell(k("prevOutArea"), prevOutArea, autoPrevOutArea)}
+                            ${editableCell(k("currWithinCnt"), currWithinCnt, autoCurrWithinCnt)}
+                            ${editableCell(k("currWithinArea"), currWithinArea, autoCurrWithinArea)}
+                            ${editableCell(k("currOutCnt"), currOutCnt, autoCurrOutCnt)}
+                            ${editableCell(k("currOutArea"), currOutArea, autoCurrOutArea)}
+                            <td class="border border-slate-800 p-1.5 bg-slate-50 font-extrabold">${totWithinCnt}</td>
+                            <td class="border border-slate-800 p-1.5 bg-slate-50">${totWithinArea}</td>
+                            <td class="border border-slate-800 p-1.5 bg-amber-50/50 font-extrabold">${totOutCnt}</td>
+                            <td class="border border-slate-800 p-1.5 bg-amber-50/50">${totOutArea}</td>
+                            <td class="border border-slate-800 p-1.5 bg-water-50 font-extrabold text-water-950">${grandCnt}</td>
+                            <td class="border border-slate-800 p-1.5 bg-water-50 font-extrabold text-water-950">${grandArea}</td>
                         </tr>
                     `;
                 }).join("");
 
-                const grandPct = grandTarget > 0 ? ((grandWithin / grandTarget) * 100).toFixed(1) : "0.0";
                 container.innerHTML = `
-                    <div class="border-2 border-slate-800 rounded-xl p-4 bg-white">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-300 pb-2">
-                            <div>
-                                <span class="inline-block px-2.5 py-0.5 rounded bg-sky-800 text-white text-xs font-extrabold">نموذج رقم (3)</span>
-                                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">خطة برنامج اجتماعات التوعية للعام المالي ${fiscalStartYear} / ${fiscalStartYear + 1}</h3>
+                    <div class="space-y-6">
+                        <div class="border-2 border-slate-800 rounded-xl p-4 bg-white space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-2">
+                                <div>
+                                    <span class="inline-block px-2.5 py-0.5 rounded bg-emerald-800 text-white text-xs font-extrabold">نموذج رقم (2)</span>
+                                    <h3 class="text-sm sm:text-base font-extrabold text-slate-950 mt-1">تكوين روابط المنتفعين على مجمعات الصرف المغطى ${periodText}</h3>
+                                </div>
+                                ${canEdit ? `<button type="button" onclick="resetFormOverrides('f2_${fiscalStartYear}_')" class="no-print px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">إعادة للاحتساب التلقائي</button>` : ""}
                             </div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold text-slate-600">الفترة: من 1 / 7 / ${fiscalStartYear} حتى 30 / 6 / ${fiscalStartYear + 1}</span>
-                                ${canEdit ? `<button type="button" onclick="resetFormOverrides('f3_${fiscalStartYear}_')" class="no-print px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">إعادة للاحتساب التلقائي</button>` : ""}
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-center border-2 border-slate-800 text-[11px] font-bold">
+                                    <thead class="bg-slate-100 text-slate-950 font-extrabold">
+                                        <tr>
+                                            <th rowspan="4" class="border border-slate-800 p-2 min-w-[120px]">الإقليم</th>
+                                            <th rowspan="3" class="border border-slate-800 p-1.5">المقرر خلال العام</th>
+                                            <th rowspan="3" class="border border-slate-800 p-1.5">المقرر حتى تاريخ التقرير</th>
+                                            <th colspan="14" class="border border-slate-800 p-1.5 bg-emerald-50">متابعة تكوين الروابط وتسليم المجمعات</th>
+                                        </tr>
+                                        <tr>
+                                            <th colspan="4" class="border border-slate-800 p-1.5">ما تم تنفيذه حتى الشهر السابق</th>
+                                            <th colspan="4" class="border border-slate-800 p-1.5">ما تم تنفيذه خلال الشهر الحالي</th>
+                                            <th colspan="6" class="border border-slate-800 p-1.5">ما تم تنفيذه حتى تاريخ التقرير</th>
+                                        </tr>
+                                        <tr>
+                                            <th colspan="2" class="border border-slate-800 p-1">طبقًا للخطة</th>
+                                            <th colspan="2" class="border border-slate-800 p-1">خارج الخطة</th>
+                                            <th colspan="2" class="border border-slate-800 p-1">طبقًا للخطة</th>
+                                            <th colspan="2" class="border border-slate-800 p-1">خارج الخطة</th>
+                                            <th colspan="2" class="border border-slate-800 p-1">طبقًا للخطة</th>
+                                            <th colspan="2" class="border border-slate-800 p-1">خارج الخطة</th>
+                                            <th colspan="2" class="border border-slate-800 p-1 bg-water-100">الإجمالي</th>
+                                        </tr>
+                                        <tr>
+                                            <th class="border border-slate-800 p-1">عدد المجمعات</th>
+                                            <th class="border border-slate-800 p-1">عدد المجمعات</th>
+                                            <th class="border border-slate-800 p-1">عدد المجمعات</th>
+                                            <th class="border border-slate-800 p-1">زمام المجمعات</th>
+                                            <th class="border border-slate-800 p-1">عدد المجمعات</th>
+                                            <th class="border border-slate-800 p-1">زمام المجمعات</th>
+                                            <th class="border border-slate-800 p-1">عدد المجمعات</th>
+                                            <th class="border border-slate-800 p-1">زمام المجمعات</th>
+                                            <th class="border border-slate-800 p-1">عدد المجمعات</th>
+                                            <th class="border border-slate-800 p-1">زمام المجمعات</th>
+                                            <th class="border border-slate-800 p-1">عدد المجمعات</th>
+                                            <th class="border border-slate-800 p-1">زمام المجمعات</th>
+                                            <th class="border border-slate-800 p-1">عدد المجمعات</th>
+                                            <th class="border border-slate-800 p-1">زمام المجمعات</th>
+                                            <th class="border border-slate-800 p-1 bg-water-100">عدد المجمعات</th>
+                                            <th class="border border-slate-800 p-1 bg-water-100">الزمام</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${rowsHtml}
+                                        <tr class="bg-emerald-50 text-emerald-950 font-extrabold border-t-2 border-slate-800">
+                                            <td class="border border-slate-800 p-2">الإجمالي</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.planYear}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.planToDate}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.prevWithinCnt}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.prevWithinArea}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.prevOutCnt}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.prevOutArea}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.currWithinCnt}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.currWithinArea}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.currOutCnt}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.currOutArea}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.totWithinCnt}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.totWithinArea}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.totOutCnt}</td>
+                                            <td class="border border-slate-800 p-1.5">${totals.totOutArea}</td>
+                                            <td class="border border-slate-800 p-1.5 bg-water-100">${totals.grandCnt}</td>
+                                            <td class="border border-slate-800 p-1.5 bg-water-100">${totals.grandArea}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-center border-2 border-slate-800 text-[11px] font-bold">
-                                <thead class="bg-slate-100 text-slate-900 font-extrabold">
-                                    <tr>
-                                        <th rowspan="2" class="border border-slate-800 p-2">م</th>
-                                        <th rowspan="2" class="border border-slate-800 p-2">موضوع اجتماع التوعية</th>
-                                        <th rowspan="2" class="border border-slate-800 p-2">المستهدف</th>
-                                        <th colspan="12" class="border border-slate-800 p-2">البرنامج الزمني والتنفيذ الشهري (تلقائي قابل للتعديل)</th>
-                                        <th rowspan="2" class="border border-slate-800 p-2">المنفذ طبقًا للمستهدف</th>
-                                        <th rowspan="2" class="border border-slate-800 p-2">خارج الخطة</th>
-                                        <th rowspan="2" class="border border-slate-800 p-2">نسبة التحقيق %</th>
-                                    </tr>
-                                    <tr>${monthHeadersHtml}</tr>
-                                </thead>
-                                <tbody>
-                                    ${rowsHtml}
-                                    <tr class="bg-sky-50 font-extrabold text-sky-950 border-t-2 border-slate-800">
-                                        <td colspan="2" class="border border-slate-800 p-2">إجمالي اجتماعات التوعية</td>
-                                        <td class="border border-slate-800 p-2">${grandTarget}</td>
-                                        <td colspan="12" class="border border-slate-800 p-2">إجمالي المنفذ الفعلي: ${grandWithin + grandOutside}</td>
-                                        <td class="border border-slate-800 p-2">${grandWithin}</td>
-                                        <td class="border border-slate-800 p-2">${grandOutside}</td>
-                                        <td class="border border-slate-800 p-2">${grandPct}%</td>
-                                    </tr>
-                                </tbody>
-                            </table>
+
+                        <!-- الشكل البياني المرتبط بنموذج (2): تخطيط (2) -->
+                        <div class="border border-slate-300 rounded-2xl p-5 bg-white">
+                            <h4 class="text-sm font-extrabold text-slate-900 mb-3 text-center">تخطيط (2): مقارنة بين المقرر حسب الخطة وعدد الروابط التي تم تنفيذها خلال الشهر الحالي</h4>
+                            <div class="h-72">
+                                <canvas id="chart-plan-2"></canvas>
+                            </div>
                         </div>
                     </div>
                 `;
-            } else if (formKey === "form4") {
-                const regionsList = selectedRegion ? [selectedRegion] : DEFAULT_REGIONS;
-                let rowsHtml = "";
-                let idx = 1;
-                let grandTarget = 0, grandWithin = 0, grandOutside = 0;
 
-                regionsList.forEach(reg => {
-                    const rowKey = `f4_${fiscalStartYear}_${reg}`;
-                    const target = Number(officialFormsTargets[rowKey]) || 0;
-                    const stats = getMonthlyCountsForRow(allScoped, fiscalStartYear, a => {
-                        const cat = String(a.category || "");
-                        return (cat.includes("مجمعة") || cat.includes("زيارات") || cat.includes("زيارة")) && normalizeRegionName(a.regionId) === reg;
-                    }, rowKey);
-                    grandTarget += target;
-                    grandWithin += stats.totalWithin;
-                    grandOutside += stats.totalOutside;
-                    const pct = target > 0 ? ((stats.totalWithin / target) * 100).toFixed(1) : "0.0";
+                setTimeout(() => {
+                    renderComparisonChart("chart-plan-2", regionsList, "المقرر حسب الخطة", chart2PlanData, "عدد الروابط المنفذة خلال الشهر الحالي", chart2CurrData, "#0284c7", "#059669");
+                }, 50);
+            }
 
-                    rowsHtml += `
+            // ==================== نموذج (3): اجتماعات التوعية للمنتفعين + تخطيط (3، 4، 5) ====================
+            else if (formKey === "form3") {
+                const subCats = [
+                    { key: "before", label: "قبل تنفيذ شبكة الصرف المغطى", match: "قبل تنفيذ شبكة الصرف المغطى", defYear: 20, defDate: 18 },
+                    { key: "during", label: "أثناء تنفيذ شبكة الصرف المغطى", match: "أثناء تنفيذ شبكة الصرف المغطى", defYear: 15, defDate: 12 },
+                    { key: "after", label: "بعد تنفيذ شبكة الصرف المغطى", match: "بعد تنفيذ شبكة الصرف المغطى", defYear: 25, defDate: 20 },
+                    { key: "open", label: "الصرف المكشوف وصيانة الصرف البسيطة وقانون الري والصرف", match: "الصرف المكشوف وصيانة الصرف البسيطة وقانون الري والصرف", defYear: 30, defDate: 25 }
+                ];
+
+                const sumCols = Array(20).fill(0);
+                const c3Plan = [], c3Done = [];
+                const c4Plan = [], c4Done = [];
+                const c5Plan = [], c5Done = [];
+
+                const rowsHtml = regionsList.map(reg => {
+                    const regActs = periodFiltered.filter(a => normalizeRegionName(a.regionId) === reg);
+                    let rowCells = "";
+                    let colIdx = 0;
+
+                    subCats.forEach(sc => {
+                        const matched = regActs.filter(a => String(a.category || "").trim() === sc.match);
+                        const autoWithin = matched.filter(a => (a.planStatus || "within_plan") === "within_plan").length;
+                        const autoOut = matched.filter(a => a.planStatus === "outside_plan").length;
+
+                        const kYear = `f3_${fiscalStartYear}_${reg}_${sc.key}_year`;
+                        const kDate = `f3_${fiscalStartYear}_${reg}_${sc.key}_date`;
+                        const kWithin = `f3_${fiscalStartYear}_${reg}_${sc.key}_within`;
+                        const kOut = `f3_${fiscalStartYear}_${reg}_${sc.key}_out`;
+
+                        const vYear = getVal(kYear, sc.defYear);
+                        const vDate = getVal(kDate, sc.defDate);
+                        const vWithin = getVal(kWithin, autoWithin);
+                        const vOut = getVal(kOut, autoOut);
+                        const vTotal = vWithin + vOut;
+
+                        sumCols[colIdx++] += vYear;
+                        sumCols[colIdx++] += vDate;
+                        sumCols[colIdx++] += vWithin;
+                        sumCols[colIdx++] += vOut;
+                        sumCols[colIdx++] += vTotal;
+
+                        if (sc.key === "before") { c3Plan.push(vDate); c3Done.push(vWithin); }
+                        if (sc.key === "during") { c4Plan.push(vDate); c4Done.push(vWithin); }
+                        if (sc.key === "after") { c5Plan.push(vDate); c5Done.push(vWithin); }
+
+                        rowCells += `
+                            ${editableCell(kYear, vYear, sc.defYear)}
+                            ${editableCell(kDate, vDate, sc.defDate)}
+                            ${editableCell(kWithin, vWithin, autoWithin)}
+                            ${editableCell(kOut, vOut, autoOut)}
+                            <td class="border border-slate-800 p-1.5 bg-slate-50 font-extrabold">${vTotal}</td>
+                        `;
+                    });
+
+                    return `
                         <tr class="hover:bg-slate-50">
-                            <td class="border border-slate-800 p-2">${idx++}</td>
-                            <td class="border border-slate-800 p-2 font-extrabold text-right">${reg}</td>
-                            <td class="border border-slate-800 p-2 font-extrabold">
-                                ${canEdit ? `<input type="number" min="0" value="${target}" onchange="saveFormMonthlyTarget('${rowKey}', this.value)" class="w-14 text-center border border-slate-300 rounded no-print"><span class="hidden print:inline">${target}</span>` : target}
-                            </td>
-                            ${renderEditableFormRowCells(stats, canEdit)}
-                            <td class="border border-slate-800 p-2 font-extrabold text-water-900">${pct}%</td>
+                            <td class="border border-slate-800 p-2 font-extrabold text-right whitespace-nowrap">${reg}</td>
+                            ${rowCells}
                         </tr>
                     `;
-                });
+                }).join("");
 
-                const grandPct = grandTarget > 0 ? ((grandWithin / grandTarget) * 100).toFixed(1) : "0.0";
+                const subHeaderCols = subCats.map(() => `
+                    <th rowspan="2" class="border border-slate-800 p-1">المقرر خلال العام</th>
+                    <th rowspan="2" class="border border-slate-800 p-1">المقرر حتى تاريخه</th>
+                    <th colspan="2" class="border border-slate-800 p-1">ما تم حتى تاريخه</th>
+                    <th rowspan="2" class="border border-slate-800 p-1 bg-slate-200">الإجمالي</th>
+                `).join("");
+
+                const subSubHeaderCols = subCats.map(() => `
+                    <th class="border border-slate-800 p-1">طبقًا للخطة</th>
+                    <th class="border border-slate-800 p-1">خارج الخطة</th>
+                `).join("");
+
                 container.innerHTML = `
-                    <div class="border-2 border-slate-800 rounded-xl p-4 bg-white">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-300 pb-2">
-                            <div>
-                                <span class="inline-block px-2.5 py-0.5 rounded bg-amber-700 text-white text-xs font-extrabold">نموذج رقم (4)</span>
-                                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">خطة برنامج الندوات المجمعة والزيارات الميدانية للعام المالي ${fiscalStartYear} / ${fiscalStartYear + 1}</h3>
+                    <div class="space-y-6">
+                        <div class="border-2 border-slate-800 rounded-xl p-4 bg-white space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-2">
+                                <div>
+                                    <span class="inline-block px-2.5 py-0.5 rounded bg-sky-800 text-white text-xs font-extrabold">نموذج رقم (3)</span>
+                                    <h3 class="text-sm sm:text-base font-extrabold text-slate-950 mt-1">اجتماعات التوعية للمنتفعين ${periodText}</h3>
+                                </div>
+                                ${canEdit ? `<button type="button" onclick="resetFormOverrides('f3_${fiscalStartYear}_')" class="no-print px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">إعادة للاحتساب التلقائي</button>` : ""}
                             </div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold text-slate-600">الفترة: من 1 / 7 / ${fiscalStartYear} حتى 30 / 6 / ${fiscalStartYear + 1}</span>
-                                ${canEdit ? `<button type="button" onclick="resetFormOverrides('f4_${fiscalStartYear}_')" class="no-print px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">إعادة للاحتساب التلقائي</button>` : ""}
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-center border-2 border-slate-800 text-[11px] font-bold">
+                                    <thead class="bg-slate-100 text-slate-950 font-extrabold">
+                                        <tr>
+                                            <th rowspan="4" class="border border-slate-800 p-2 min-w-[120px]">الإقليم</th>
+                                            <th colspan="15" class="border border-slate-800 p-2 bg-water-50">أ- اجتماعات توعية مراحل إنشاء الشبكات</th>
+                                            <th colspan="5" rowspan="2" class="border border-slate-800 p-2 bg-amber-50">ب- اجتماعات التوعية عن الصرف المكشوف / صيانة الصرف البسيطة / قانون الري والصرف</th>
+                                        </tr>
+                                        <tr>
+                                            <th colspan="5" class="border border-slate-800 p-1.5">اجتماعات قبل التنفيذ</th>
+                                            <th colspan="5" class="border border-slate-800 p-1.5">اجتماعات أثناء التنفيذ</th>
+                                            <th colspan="5" class="border border-slate-800 p-1.5">اجتماعات بعد التنفيذ</th>
+                                        </tr>
+                                        <tr>${subHeaderCols}</tr>
+                                        <tr>${subSubHeaderCols}</tr>
+                                    </thead>
+                                    <tbody>
+                                        ${rowsHtml}
+                                        <tr class="bg-sky-50 text-sky-950 font-extrabold border-t-2 border-slate-800">
+                                            <td class="border border-slate-800 p-2">الإجمالي</td>
+                                            ${sumCols.map((v, i) => `<td class="border border-slate-800 p-1.5 ${(i + 1) % 5 === 0 ? 'bg-slate-200' : ''}">${v}</td>`).join("")}
+                                        </tr>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
+
+                        <!-- الأشكال البيانية الثلاثة المرتبطة بنموذج (3): تخطيط 3 و 4 و 5 -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                            <div class="border border-slate-300 rounded-2xl p-4 bg-white">
+                                <h4 class="text-xs font-extrabold text-slate-900 mb-2 text-center">تخطيط (3): اجتماعات قبل التنفيذ (المقرر حسب الخطة مقابل ما تم حتى تاريخه طبقًا للخطة)</h4>
+                                <div class="h-64"><canvas id="chart-plan-3"></canvas></div>
+                            </div>
+                            <div class="border border-slate-300 rounded-2xl p-4 bg-white">
+                                <h4 class="text-xs font-extrabold text-slate-900 mb-2 text-center">تخطيط (4): اجتماعات أثناء التنفيذ (المقرر حسب الخطة مقابل ما تم حتى تاريخه طبقًا للخطة)</h4>
+                                <div class="h-64"><canvas id="chart-plan-4"></canvas></div>
+                            </div>
+                            <div class="border border-slate-300 rounded-2xl p-4 bg-white">
+                                <h4 class="text-xs font-extrabold text-slate-900 mb-2 text-center">تخطيط (5): اجتماعات بعد التنفيذ (المقرر حسب الخطة مقابل ما تم حتى تاريخه طبقًا للخطة)</h4>
+                                <div class="h-64"><canvas id="chart-plan-5"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                setTimeout(() => {
+                    renderComparisonChart("chart-plan-3", regionsList, "المقرر حسب الخطة", c3Plan, "ما تم حتى تاريخه طبقًا للخطة", c3Done, "#0369a1", "#10b981");
+                    renderComparisonChart("chart-plan-4", regionsList, "المقرر حسب الخطة", c4Plan, "ما تم حتى تاريخه طبقًا للخطة", c4Done, "#0369a1", "#f59e0b");
+                    renderComparisonChart("chart-plan-5", regionsList, "المقرر حسب الخطة", c5Plan, "ما تم حتى تاريخه طبقًا للخطة", c5Done, "#0369a1", "#6366f1");
+                }, 50);
+            }
+
+            // ==================== نموذج (4): المرور الميداني على روابط مجمعات الصرف ====================
+            else if (formKey === "form4") {
+                const passActs = periodFiltered.filter(a => {
+                    const cat = String(a.category || "");
+                    return cat.includes("المرور") || cat.includes("زيارات") || cat.includes("زيارة");
+                });
+
+                let totalArea = 0, totalChambers = 0;
+
+                const autoRows = passActs.map(a => {
+                    const ar = Number(a.collectorArea) || 0;
+                    const ch = Number(a.chambersCount) || 0;
+                    totalArea += ar;
+                    totalChambers += ch;
+                    const imgs = Array.isArray(a.images) ? a.images : [];
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="border border-slate-800 p-2 font-bold">${normalizeRegionName(a.regionId)}</td>
+                            <td class="border border-slate-800 p-2 font-bold text-right">${getDirectorateName(a.dirId)}</td>
+                            <td class="border border-slate-800 p-2 whitespace-nowrap">${a.date}</td>
+                            <td class="border border-slate-800 p-2 text-right">${a.area || "-"}</td>
+                            <td class="border border-slate-800 p-2 text-right">${getEngineeringName(a.engId) || "-"}</td>
+                            <td class="border border-slate-800 p-2">${a.drainName || "-"}</td>
+                            <td class="border border-slate-800 p-2 font-bold">${a.collectorNum || "-"}</td>
+                            <td class="border border-slate-800 p-2 font-extrabold">${ar}</td>
+                            <td class="border border-slate-800 p-2 font-extrabold">${ch}</td>
+                            <td class="border border-slate-800 p-2">
+                                ${imgs.length > 0
+                                    ? `<div class="flex justify-center gap-1">${imgs.slice(0, 2).map(im => `<img src="${im.url}" onclick="openImageModal('${im.url}', 'صور المرور الميداني')" class="w-12 h-10 object-cover rounded border border-slate-300 cursor-pointer">`).join("")}</div>`
+                                    : `<span class="text-slate-400 text-[10px]">لا توجد صور</span>`}
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+
+                const manualRows = manualForm4Rows
+                    .filter(r => !selectedRegion || normalizeRegionName(r.region) === selectedRegion)
+                    .map((r, idx) => {
+                        totalArea += Number(r.collectorArea) || 0;
+                        totalChambers += Number(r.chambersCount) || 0;
+                        return `
+                            <tr class="bg-amber-50/40">
+                                <td class="border border-slate-800 p-2 font-bold">${r.region}</td>
+                                <td class="border border-slate-800 p-2 font-bold text-right">${r.directorate}</td>
+                                <td class="border border-slate-800 p-2 whitespace-nowrap">${r.date}</td>
+                                <td class="border border-slate-800 p-2 text-right">${r.area}</td>
+                                <td class="border border-slate-800 p-2 text-right">${r.engineering}</td>
+                                <td class="border border-slate-800 p-2">${r.drainName}</td>
+                                <td class="border border-slate-800 p-2 font-bold">${r.collectorNum}</td>
+                                <td class="border border-slate-800 p-2 font-extrabold">${r.collectorArea}</td>
+                                <td class="border border-slate-800 p-2 font-extrabold">${r.chambersCount}</td>
+                                <td class="border border-slate-800 p-2">
+                                    <span class="text-[10px] text-slate-600">سجل يدوي</span>
+                                    ${canEdit ? `<button type="button" onclick="deleteManualFormRow('f4', ${idx})" class="no-print mr-1 text-rose-600 font-bold text-[10px]">✕</button>` : ""}
+                                </td>
+                            </tr>
+                        `;
+                    }).join("");
+
+                container.innerHTML = `
+                    <div class="border-2 border-slate-800 rounded-xl p-4 bg-white space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-2">
+                            <div>
+                                <span class="inline-block px-2.5 py-0.5 rounded bg-amber-700 text-white text-xs font-extrabold">نموذج رقم (4)</span>
+                                <h3 class="text-sm sm:text-base font-extrabold text-slate-950 mt-1">المرور الميداني على روابط مجمعات الصرف ${periodText}</h3>
+                            </div>
+                            ${canEdit ? `<button type="button" onclick="addManualForm4Row()" class="no-print px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold">+ إضافة صف مرور ميداني يدوي</button>` : ""}
+                        </div>
+
                         <div class="overflow-x-auto">
-                            <table class="w-full text-center border-2 border-slate-800 text-[11px] font-bold">
-                                <thead class="bg-slate-100 text-slate-900 font-extrabold">
+                            <table class="w-full text-center border-2 border-slate-800 text-xs font-bold">
+                                <thead class="bg-slate-100 text-slate-950 font-extrabold">
                                     <tr>
-                                        <th rowspan="2" class="border border-slate-800 p-2">م</th>
-                                        <th rowspan="2" class="border border-slate-800 p-2">الإقليم</th>
-                                        <th rowspan="2" class="border border-slate-800 p-2">المستهدف</th>
-                                        <th colspan="12" class="border border-slate-800 p-2">البرنامج الزمني والتنفيذ الشهري (تلقائي قابل للتعديل)</th>
-                                        <th rowspan="2" class="border border-slate-800 p-2">المنفذ طبقًا للمستهدف</th>
-                                        <th rowspan="2" class="border border-slate-800 p-2">خارج الخطة</th>
-                                        <th rowspan="2" class="border border-slate-800 p-2">نسبة التحقيق %</th>
+                                        <th class="border border-slate-800 p-2">الإقليم</th>
+                                        <th class="border border-slate-800 p-2">الإدارة</th>
+                                        <th class="border border-slate-800 p-2">تاريخ المرور</th>
+                                        <th class="border border-slate-800 p-2">المنطقة</th>
+                                        <th class="border border-slate-800 p-2">الهندسة</th>
+                                        <th class="border border-slate-800 p-2">المصرف</th>
+                                        <th class="border border-slate-800 p-2">رقم المجمع</th>
+                                        <th class="border border-slate-800 p-2">زمام المجمع بالفدان</th>
+                                        <th class="border border-slate-800 p-2">عدد الغرف</th>
+                                        <th class="border border-slate-800 p-2 w-32">صور المرور</th>
                                     </tr>
-                                    <tr>${monthHeadersHtml}</tr>
                                 </thead>
                                 <tbody>
-                                    ${rowsHtml}
-                                    <tr class="bg-amber-50 font-extrabold text-amber-950 border-t-2 border-slate-800">
-                                        <td colspan="2" class="border border-slate-800 p-2">الإجمالي العام</td>
-                                        <td class="border border-slate-800 p-2">${grandTarget}</td>
-                                        <td colspan="12" class="border border-slate-800 p-2">إجمالي المنفذ الفعلي: ${grandWithin + grandOutside}</td>
-                                        <td class="border border-slate-800 p-2">${grandWithin}</td>
-                                        <td class="border border-slate-800 p-2">${grandOutside}</td>
-                                        <td class="border border-slate-800 p-2">${grandPct}%</td>
+                                    ${(autoRows + manualRows) || `<tr><td colspan="10" class="p-4 text-slate-400">لا توجد بيانات مرور ميداني مسجلة في هذه الفترة</td></tr>`}
+                                    <tr class="bg-amber-50 text-amber-950 font-extrabold border-t-2 border-slate-800">
+                                        <td colspan="7" class="border border-slate-800 p-2">الإجمالي العام</td>
+                                        <td class="border border-slate-800 p-2">${totalArea}</td>
+                                        <td class="border border-slate-800 p-2">${totalChambers}</td>
+                                        <td class="border border-slate-800 p-2"></td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -2628,6 +3081,89 @@
                     </div>
                 `;
             }
+        }
+
+        function renderComparisonChart(canvasId, labels, label1, data1, label2, data2, color1, color2) {
+            const ctx = document.getElementById(canvasId);
+            if (!ctx || typeof Chart === "undefined") return;
+            try {
+                if (reportChartInstances[canvasId]) reportChartInstances[canvasId].destroy();
+                reportChartInstances[canvasId] = new Chart(ctx, {
+                    type: "bar",
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: label1, data: data1, backgroundColor: color1, borderRadius: 6 },
+                            { label: label2, data: data2, backgroundColor: color2, borderRadius: 6 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: "top", labels: { font: { family: "Cairo", size: 11 } } } },
+                        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                    }
+                });
+            } catch (err) {
+                console.warn("Comparison chart error:", err);
+            }
+        }
+
+        function addManualForm1Seminar() {
+            const region = prompt("اسم الإقليم:", "إقليم شرق الدلتا");
+            if (!region) return;
+            const directorate = prompt("الإدارة العامة لصرف:", "الإدارة العامة لصرف شمال الشرقية") || "";
+            const governorate = prompt("المحافظة:", "الشرقية") || "";
+            const date = prompt("تاريخ انعقاد الندوة (YYYY-MM-DD):", getTodayStr()) || getTodayStr();
+            const location = prompt("مكان انعقاد الندوة:", "") || "";
+            const area = prompt("المنطقة:", "") || "";
+            manualForm1Seminars.push({ region: normalizeRegionName(region), directorate, governorate, date, location, area });
+            localStorage.setItem("drainage_manual_f1_seminars", JSON.stringify(manualForm1Seminars));
+            generateOfficialReport();
+        }
+
+        function addManualForm1Survey() {
+            const region = prompt("اسم الإقليم:", "إقليم شرق الدلتا");
+            if (!region) return;
+            const directorate = prompt("الإدارة العامة لصرف:", "الإدارة العامة لصرف شمال الشرقية") || "";
+            const governorate = prompt("المحافظة:", "الشرقية") || "";
+            const date = prompt("تاريخ العمل (YYYY-MM-DD):", getTodayStr()) || getTodayStr();
+            const location = prompt("مكان عمل الاستبيان:", "") || "";
+            const area = prompt("المنطقة:", "") || "";
+            const result = prompt("نتيجة الاستبيان:", "") || "";
+            manualForm1Surveys.push({ region: normalizeRegionName(region), directorate, governorate, date, location, area, result });
+            localStorage.setItem("drainage_manual_f1_surveys", JSON.stringify(manualForm1Surveys));
+            generateOfficialReport();
+        }
+
+        function addManualForm4Row() {
+            const region = prompt("اسم الإقليم:", "إقليم شرق الدلتا");
+            if (!region) return;
+            const directorate = prompt("الإدارة:", "الإدارة العامة لصرف شمال الشرقية") || "";
+            const date = prompt("تاريخ المرور (YYYY-MM-DD):", getTodayStr()) || getTodayStr();
+            const area = prompt("المنطقة:", "") || "";
+            const engineering = prompt("الهندسة:", "") || "";
+            const drainName = prompt("المصرف:", "") || "";
+            const collectorNum = prompt("رقم المجمع:", "") || "";
+            const collectorArea = Number(prompt("زمام المجمع بالفدان:", "0")) || 0;
+            const chambersCount = Number(prompt("عدد الغرف:", "0")) || 0;
+            manualForm4Rows.push({ region: normalizeRegionName(region), directorate, date, area, engineering, drainName, collectorNum, collectorArea, chambersCount });
+            localStorage.setItem("drainage_manual_f4_rows", JSON.stringify(manualForm4Rows));
+            generateOfficialReport();
+        }
+
+        function deleteManualFormRow(type, idx) {
+            if (type === "sem") {
+                manualForm1Seminars.splice(idx, 1);
+                localStorage.setItem("drainage_manual_f1_seminars", JSON.stringify(manualForm1Seminars));
+            } else if (type === "surv") {
+                manualForm1Surveys.splice(idx, 1);
+                localStorage.setItem("drainage_manual_f1_surveys", JSON.stringify(manualForm1Surveys));
+            } else if (type === "f4") {
+                manualForm4Rows.splice(idx, 1);
+                localStorage.setItem("drainage_manual_f4_rows", JSON.stringify(manualForm4Rows));
+            }
+            generateOfficialReport();
         }
 
         function exportOfficialReportExcel() {
@@ -2918,7 +3454,7 @@
             if (!container) return;
 
             const u = state.currentUser;
-            const regionsToShow = u.role === "central_admin" ? DEFAULT_REGIONS : [normalizeRegionName(u.regionId)];
+            const regionsToShow = isTopLevelAdmin(u.role) ? DEFAULT_REGIONS : [normalizeRegionName(u.regionId)];
 
             container.innerHTML = regionsToShow.map(reg => {
                 let dirs = state.directorates.filter(d => normalizeRegionName(d.regionId) === reg && d.isActive !== false);
@@ -2964,9 +3500,8 @@
             }).join("");
         }
 
-        // ==================== 9. إدارة الصلاحيات والمستهدفات (للمدير العام) ====================
+        // ==================== 9. إدارة الصلاحيات والمستهدفات (للمدير العام والمسؤول المركزي معًا) ====================
         function renderAdminSection() {
-            // مستهدفات الأقاليم
             const grid = document.getElementById("admin-region-targets-grid");
             if (grid) {
                 grid.innerHTML = DEFAULT_REGIONS.map(reg => {
@@ -2981,18 +3516,18 @@
                 }).join("");
             }
 
-            // قوائم نموذج المستخدمين
             const usrReg = document.getElementById("usr-region");
             if (usrReg) {
                 usrReg.innerHTML = `<option value="">-- كل الأقاليم --</option>` + DEFAULT_REGIONS.map(r => `<option value="${r}">${r}</option>`).join("");
             }
+            onUserRoleFormChange();
             onUserRegionFormChange();
 
-            // جدول المستخدمين
             const tbody = document.getElementById("users-table-body");
             if (tbody) {
                 const roleNames = {
-                    central_admin: "مدير عام / مركزي",
+                    general_director: "مدير عام",
+                    central_admin: "مسؤول مركزي",
                     region_reviewer: "مراجع إقليم",
                     directorate_user: "مستخدم إدارة عامة"
                 };
@@ -3001,11 +3536,12 @@
                         <td class="p-3 font-extrabold text-slate-900">${u.fullName}</td>
                         <td class="p-3 font-mono text-slate-700">${u.username}</td>
                         <td class="p-3 font-bold text-water-800">${roleNames[u.role] || u.role}</td>
-                        <td class="p-3 text-slate-600">${u.role === "central_admin" ? "كافة الأقاليم" : u.role === "region_reviewer" ? normalizeRegionName(u.regionId) : getDirectorateName(u.dirId)}</td>
-                        <td class="p-3 text-center">
+                        <td class="p-3 text-slate-600">${isTopLevelAdmin(u.role) ? "كافة الأقاليم والإدارات" : u.role === "region_reviewer" ? normalizeRegionName(u.regionId) : getDirectorateName(u.dirId)}</td>
+                        <td class="p-3 text-center space-x-1 space-x-reverse">
+                            <button type="button" onclick="resetAnyUserPassword('${u.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold">تغيير الباسورد</button>
                             ${u.id !== "u_admin"
                                 ? `<button type="button" onclick="deleteUserAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">حذف</button>`
-                                : `<span class="text-[11px] text-slate-400">حساب أساسي</span>`}
+                                : `<span class="text-[11px] text-slate-400">أساسي</span>`}
                         </td>
                     </tr>
                 `).join("");
@@ -3038,7 +3574,8 @@
 
         function onUserRoleFormChange() {
             const role = document.getElementById("usr-role").value;
-            document.getElementById("usr-region").disabled = role === "central_admin";
+            const isTop = isTopLevelAdmin(role);
+            document.getElementById("usr-region").disabled = isTop;
             document.getElementById("usr-dir").disabled = role !== "directorate_user";
         }
 
@@ -3051,7 +3588,7 @@
             const regionId = normalizeRegionName(document.getElementById("usr-region").value);
             const dirId = document.getElementById("usr-dir").value;
 
-            if (state.users.some(u => u.username === username)) {
+            if (state.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
                 showToast("اسم المستخدم مسجل مسبقًا", "error");
                 return;
             }
@@ -3062,8 +3599,8 @@
                 username,
                 passwordHash,
                 role,
-                regionId,
-                dirId,
+                regionId: isTopLevelAdmin(role) ? "" : regionId,
+                dirId: role === "directorate_user" ? dirId : "",
                 isActive: true
             };
             state.users.push(newUser);
@@ -3081,8 +3618,8 @@
             showToast("تم حذف الحساب", "info");
         }
 
-        // ==================== التشغيل عند تحميل الصفحة ====================
-        window.addEventListener("DOMContentLoaded", function () {
+        // ==================== التشغيل الفوري عند تحميل الصفحة ====================
+        function initApp() {
             loadLocalState();
             updateSyncBadge();
             renderLoginQrCode();
@@ -3093,7 +3630,13 @@
                     enterApp();
                 }
             } catch (e) {}
-        });
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initApp);
+        } else {
+            initApp();
+        }
     </script>
 </body>
 </html>
