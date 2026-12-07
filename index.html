@@ -233,22 +233,22 @@
                 </div>
 
                 <!-- بطاقة باركود الدخول السريع في شاشة الدخول -->
-                <div class="p-3.5 rounded-2xl bg-water-50/70 border border-water-200 flex items-center justify-between gap-3">
-                    <div class="space-y-1">
-                        <p class="text-xs font-extrabold text-water-950">📱 باركود الدخول السريع (QR Code)</p>
-                        <p class="text-[11px] text-slate-600 leading-snug">امسح الرمز بالهاتف لفتح المنظومة مباشرة أو اضغط لتكبيره وطباعته.</p>
-                        <button type="button" onclick="openQrModal()" class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-water-700 hover:bg-water-800 text-white text-[11px] font-bold">
-                            <span>🔍</span>
-                            <span>تكبير / طباعة الباركود</span>
-                        </button>
-                    </div>
-                    <div id="login-qrcode-box" onclick="openQrModal()" title="اضغط لتكبير الباركود" class="shrink-0 bg-white p-2 rounded-xl border border-slate-200 shadow-sm cursor-pointer"></div>
+            <div class="p-3.5 rounded-2xl bg-water-50/70 border border-water-200 flex items-center justify-between gap-3">
+                <div class="space-y-1">
+                    <p class="text-xs font-extrabold text-water-950">📱 باركود الدخول السريع (QR Code)</p>
+                    <p class="text-[11px] text-slate-600 leading-snug">امسح الرمز بالهاتف لفتح المنظومة مباشرة أو اضغط لتكبيره وطباعته.</p>
+                    <button type="button" id="btn-open-qr-login" onclick="openQrModal()" class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-water-700 hover:bg-water-800 text-white text-[11px] font-bold">
+                        <span>🔍</span>
+                        <span>تكبير / طباعة الباركود</span>
+                    </button>
                 </div>
-            </form>
-        </div>
+                <div id="login-qrcode-box" onclick="openQrModal()" title="اضغط لتكبير الباركود" class="shrink-0 bg-white p-2 rounded-xl border border-slate-200 shadow-sm cursor-pointer"></div>
+            </div>
+        </form>
     </div>
+</div>
 
-    <!-- ==================== الواجهة الرئيسية للمنظومة ==================== -->
+<!-- ==================== الواجهة الرئيسية للمنظومة ==================== -->
     <div id="app-screen" class="hidden min-h-screen flex flex-col lg:flex-row">
 
         <!-- القائمة الجانبية -->
@@ -3620,6 +3620,11 @@
 
         // ==================== التشغيل الفوري عند تحميل الصفحة ====================
         function initApp() {
+            const loginScreen = document.getElementById("login-screen");
+            const appScreen = document.getElementById("app-screen");
+            if (loginScreen) loginScreen.classList.remove("hidden");
+            if (appScreen) appScreen.classList.add("hidden");
+
             loadLocalState();
             updateSyncBadge();
             renderLoginQrCode();
