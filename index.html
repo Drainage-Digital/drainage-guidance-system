@@ -3712,5 +3712,134 @@
             }
         }
 
+        // ==================== دوال إضافة المستخدمين وحفظ المستهدفات ====================
+        function onUserRoleFormChange() {
+            const role = document.getElementById("usr-role")?.value || "";
+            const regSel = document.getElementById("usr-region");
+            const dirSel = document.getElementById("usr-dir");
+            if (!regSel || !dirSel) return;
+
+            if (isTopLevelAdmin(role)) {
+                regSel.disabled = true;
+                dirSel.disabled = true;
+                regSel.value = "";
+                dirSel.innerHTML = `<option value="">-- كافة الإدارات --</option>`;
+            } else if (role === "region_reviewer") {
+                regSel.disabled = false;
+                dirSel.disabled = true;
+                if (!regSel.value && regSel.options.length > 1) regSel.selectedIndex = 1;
+                dirSel.innerHTML = `<option value="">-- كافة إدارات الإقليم --</option>`;
+            } else {
+                regSel.disabled = false;
+                dirSel.disabled = false;
+                if (!regSel.value && regSel.options.length > 1) regSel.selectedIndex = 1;
+                onUserRegionFormChange();
+            }
+        }
+
+        function onUserRegionFormChange() {
+            const role = document.getElementById("usr-role")?.value || "";
+            const reg = normalizeRegionName(document.getElementById("usr-region")?.value || "");
+            const dirSel = document.getElementById("usr-dir");
+            if (!dirSel || role !== "directorate_user") return;
+
+            const dirs = state.directorates.filter(d => d.isActive !== false && isDirectorateInRegion(d, reg));
+            dirSel.innerHTML = dirs.length
+                ? dirs.map(d => `<option value="${String(d.id).trim()}">${d.name}</option>`).join("")
+                : `<option value="">-- لا توجد إدارات بالإقليم --</option>`;
+        }
+
+        const userFormEl = document.getElementById("user-form");
+        if (userFormEl) {
+            userFormEl.addEventListener("submit", function (e) {
+                e.preventDefault();
+                if (!isTopLevelAdmin(state.currentUser?.role)) {
+                    showToast("عذرًا، لا تملك صلاحية إضافة حسابات مستخدمين.", "error");
+                    return;
+                }
+                const fullName = String(document.getElementById("usr-fullname")?.value || "").trim();
+                const username = String(document.getElementById("usr-username")?.value || "").trim();
+                const passwordHash = String(document.getElementById("usr-password")?.value || "").trim();
+                const role = document.getElementById("usr-role")?.value || "directorate_user";
+                const regionId = isTopLevelAdmin(role) ? "" : normalizeRegionName(document.getElementById("usr-region")?.value || "");
+                const dirId = role === "directorate_user" ? String(document.getElementById("usr-dir")?.value || "").trim() : "";
+
+                if (!fullName || !username || !passwordHash) {
+                    showToast("يُرجى استيفاء الاسم الكامل واسم المستخدم وكلمة المرور.", "error");
+                    return;
+                }
+                if (state.users.some(u => String(u.username || "").trim().toLowerCase() === username.toLowerCase())) {
+                    showToast("اسم المستخدم مسجّل بالفعل، يُرجى اختيار اسم مستخدم آخر.", "error");
+                    return;
+                }
+
+                const newUser = {
+                    id: "u_" + Date.now(),
+                    fullName,
+                    username,
+                    passwordHash,
+                    role,
+                    regionId,
+                    dirId,
+                    isActive: true,
+                    lastActivity: new Date().toISOString()
+                };
+
+                state.users.push(newUser);
+                saveLocalState();
+                pushToGoogleSheet("saveUser", newUser);
+                userFormEl.reset();
+                renderAdminSection();
+                showToast(`تم إضافة حساب (${fullName}) بنجاح.`, "success");
+            });
+        }
+
+        function saveRegionTargetsFromAdmin() {
+            if (!isTopLevelAdmin(state.currentUser?.role)) {
+                showToast("عذرًا، هذه الصلاحية للمدير العام والمسؤول المركزي فقط.", "error");
+                return;
+            }
+            const inputs = document.querySelectorAll("[data-reg-target]");
+            const updatedTargets = [];
+            inputs.forEach(inp => {
+                const reg = normalizeRegionName(inp.getAttribute("data-reg-target"));
+                const val = Math.max(0, Number(inp.value) || 0);
+                if (reg) updatedTargets.push({ regionId: reg, monthlyTarget: val });
+            });
+            if (updatedTargets.length > 0) {
+                state.targets = updatedTargets;
+                saveLocalState();
+                pushToGoogleSheet("saveTargets", updatedTargets);
+                refreshAllViews();
+                showToast("تم حفظ مستهدفات الأقاليم بنجاح.", "success");
+            }
+        }
+
         // ==================== التشغيل الفوري عند تحميل الصفحة ====================
-// ... existing code ... -->
+        function initApp() {
+            try {
+                loadLocalState();
+                renderLoginQrCode();
+                const savedSession = sessionStorage.getItem("drainage_session_user");
+                if (savedSession) {
+                    const parsedUser = JSON.parse(savedSession);
+                    if (parsedUser && parsedUser.username) {
+                        state.currentUser = parsedUser;
+                        enterApp();
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error("Init error:", err);
+            }
+            // إظهار شاشة الدخول افتراضيًا
+            const loginScreen = document.getElementById("login-screen");
+            const appScreen = document.getElementById("app-screen");
+            if (loginScreen) loginScreen.classList.remove("hidden");
+            if (appScreen) appScreen.classList.add("hidden");
+        }
+
+        window.addEventListener("DOMContentLoaded", initApp);
+    </script>
+</body>
+</html>
