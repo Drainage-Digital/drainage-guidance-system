@@ -233,22 +233,22 @@
                 </div>
 
                 <!-- بطاقة باركود الدخول السريع في شاشة الدخول -->
-            <div class="p-3.5 rounded-2xl bg-water-50/70 border border-water-200 flex items-center justify-between gap-3">
-                <div class="space-y-1">
-                    <p class="text-xs font-extrabold text-water-950">📱 باركود الدخول السريع (QR Code)</p>
-                    <p class="text-[11px] text-slate-600 leading-snug">امسح الرمز بالهاتف لفتح المنظومة مباشرة أو اضغط لتكبيره وطباعته.</p>
-                    <button type="button" id="btn-open-qr-login" onclick="openQrModal()" class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-water-700 hover:bg-water-800 text-white text-[11px] font-bold">
-                        <span>🔍</span>
-                        <span>تكبير / طباعة الباركود</span>
-                    </button>
+                <div class="p-3.5 rounded-2xl bg-water-50/70 border border-water-200 flex items-center justify-between gap-3">
+                    <div class="space-y-1">
+                        <p class="text-xs font-extrabold text-water-950">📱 باركود الدخول السريع (QR Code)</p>
+                        <p class="text-[11px] text-slate-600 leading-snug">امسح الرمز بالهاتف لفتح المنظومة مباشرة أو اضغط لتكبيره وطباعته.</p>
+                        <button type="button" id="btn-open-qr-login" onclick="openQrModal()" class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-water-700 hover:bg-water-800 text-white text-[11px] font-bold">
+                            <span>🔍</span>
+                            <span>تكبير / طباعة الباركود</span>
+                        </button>
+                    </div>
+                    <div id="login-qrcode-box" onclick="openQrModal()" title="اضغط لتكبير الباركود" class="shrink-0 bg-white p-2 rounded-xl border border-slate-200 shadow-sm cursor-pointer"></div>
                 </div>
-                <div id="login-qrcode-box" onclick="openQrModal()" title="اضغط لتكبير الباركود" class="shrink-0 bg-white p-2 rounded-xl border border-slate-200 shadow-sm cursor-pointer"></div>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
-</div>
 
-<!-- ==================== الواجهة الرئيسية للمنظومة ==================== -->
+    <!-- ==================== الواجهة الرئيسية للمنظومة ==================== -->
     <div id="app-screen" class="hidden min-h-screen flex flex-col lg:flex-row">
 
         <!-- القائمة الجانبية -->
@@ -968,14 +968,16 @@
 
     <script>
         // ==================== الثوابت والبيانات المرجعية المعتمدة ====================
-        const DEFAULT_REGIONS = [
-            "إقليم شرق الدلتا",
-            "إقليم القناة وسيناء",
-            "إقليم وسط الدلتا",
-            "إقليم غرب الدلتا",
-            "إقليم مصر الوسطى",
-            "إقليم مصر العليا"
+        const DEFAULT_REGIONS_MASTER = [
+            { id: "REG_1", name: "إقليم شرق الدلتا", isActive: true },
+            { id: "REG_2", name: "إقليم القناة وسيناء", isActive: true },
+            { id: "REG_3", name: "إقليم وسط الدلتا", isActive: true },
+            { id: "REG_4", name: "إقليم غرب الدلتا", isActive: true },
+            { id: "REG_5", name: "إقليم مصر الوسطى", isActive: true },
+            { id: "REG_6", name: "إقليم مصر العليا", isActive: true }
         ];
+
+        const DEFAULT_REGIONS = DEFAULT_REGIONS_MASTER.map(r => r.name);
 
         const OFFICIAL_REPORT_ITEMS = [
             { id: "cat_seminars", group: null, name: "ندوات إرشاد الصرف والتوعية", defaultTarget: 5, defaultNote: "" },
@@ -1038,6 +1040,7 @@
         // ==================== حالة التطبيق والتخزين ====================
         let state = {
             currentUser: null,
+            regions: [...DEFAULT_REGIONS_MASTER],
             users: [],
             directorates: [],
             engineerings: [],
@@ -1070,10 +1073,46 @@
             return `${y}-${m}-${day}`;
         }
 
+        // دالة موحدة لربط معرّف الإقليم (REG_1..REG_6) أو اسمه النصي دون أي حساسية للمسافات أو الحروف
         function normalizeRegionName(r) {
-            const s = String(r || "").trim();
-            if (s === "إقليم سيناء" || s === "القناة وسيناء" || s === "سيناء") return "إقليم القناة وسيناء";
+            const s = String(r || "").trim().replace(/\s+/g, " ");
+            if (!s) return "";
+            const upper = s.toUpperCase();
+
+            // البحث أولًا في جدول Regions المحمّل من Google Sheets أو المرجعي
+            const regList = (Array.isArray(state.regions) && state.regions.length > 0)
+                ? state.regions
+                : DEFAULT_REGIONS_MASTER;
+
+            const foundById = regList.find(item => String(item.id || "").trim().toUpperCase() === upper);
+            if (foundById && foundById.name) {
+                const resolved = String(foundById.name).trim();
+                if (resolved === "إقليم سيناء" || resolved === "القناة وسيناء" || resolved === "سيناء") return "إقليم القناة وسيناء";
+                return resolved;
+            }
+
+            if (s === "إقليم سيناء" || s === "القناة وسيناء" || s === "سيناء" || s === "إقليم القناة وسيناء") {
+                return "إقليم القناة وسيناء";
+            }
             return s;
+        }
+
+        // الحصول على قائمة الأقاليم الفعالة (أسماء موحدة)
+        function getActiveRegionNames() {
+            const regList = (Array.isArray(state.regions) && state.regions.length > 0)
+                ? state.regions.filter(r => r.isActive !== false)
+                : DEFAULT_REGIONS_MASTER;
+            const names = regList.map(r => normalizeRegionName(r.name || r.id)).filter(Boolean);
+            return names.length > 0 ? Array.from(new Set(names)) : DEFAULT_REGIONS;
+        }
+
+        // مطابقة موحدة بين الإقليم المختار وبيانات الإدارة العامة (سواء كانت REG_1 أو الاسم)
+        function isDirectorateInRegion(dirObj, targetRegionValue) {
+            const cleanTarget = normalizeRegionName(targetRegionValue);
+            if (!cleanTarget) return true; // في حالة اختيار "كل الأقاليم"
+            const dirRegionResolved = normalizeRegionName(dirObj.regionId);
+            const dirRawResolved = dirObj.rawRegionId ? normalizeRegionName(dirObj.rawRegionId) : "";
+            return dirRegionResolved === cleanTarget || dirRawResolved === cleanTarget;
         }
 
         function showToast(msg, type = "info") {
@@ -1093,14 +1132,21 @@
 
         function loadLocalState() {
             try {
+                const parsedRegions = JSON.parse(localStorage.getItem("drainage_regions") || "null");
+                state.regions = (Array.isArray(parsedRegions) && parsedRegions.length > 0) ? parsedRegions : [...DEFAULT_REGIONS_MASTER];
+
                 const parsedUsers = JSON.parse(localStorage.getItem("drainage_users") || "null");
                 state.users = (Array.isArray(parsedUsers) && parsedUsers.length > 0) ? parsedUsers : [...DEFAULT_USERS];
 
                 const parsedDirs = JSON.parse(localStorage.getItem("drainage_directorates") || "null");
-                state.directorates = (Array.isArray(parsedDirs) && parsedDirs.length > 0) ? parsedDirs : [...DEFAULT_DIRECTORATES];
+                state.directorates = (Array.isArray(parsedDirs) && parsedDirs.length > 0)
+                    ? parsedDirs.map(d => ({ ...d, id: String(d.id || "").trim(), regionId: normalizeRegionName(d.regionId), name: String(d.name || "").trim() }))
+                    : [...DEFAULT_DIRECTORATES];
 
                 const parsedEngs = JSON.parse(localStorage.getItem("drainage_engineerings") || "null");
-                state.engineerings = (Array.isArray(parsedEngs) && parsedEngs.length > 0) ? parsedEngs : [...DEFAULT_ENGINEERINGS];
+                state.engineerings = (Array.isArray(parsedEngs) && parsedEngs.length > 0)
+                    ? parsedEngs.map(e => ({ ...e, id: String(e.id || "").trim(), dirId: String(e.dirId || "").trim(), name: String(e.name || "").trim() }))
+                    : [...DEFAULT_ENGINEERINGS];
 
                 const parsedActs = JSON.parse(localStorage.getItem("drainage_activities") || "[]");
                 state.activities = Array.isArray(parsedActs) ? parsedActs : [];
@@ -1119,6 +1165,7 @@
                 const savedTargets = JSON.parse(localStorage.getItem("drainage_targets") || "null");
                 state.targets = (Array.isArray(savedTargets) && savedTargets.length > 0) ? savedTargets : DEFAULT_REGIONS.map(r => ({ regionId: r, monthlyTarget: 25 }));
             } catch (e) {
+                state.regions = [...DEFAULT_REGIONS_MASTER];
                 state.users = [...DEFAULT_USERS];
                 state.directorates = [...DEFAULT_DIRECTORATES];
                 state.engineerings = [...DEFAULT_ENGINEERINGS];
@@ -1137,6 +1184,7 @@
 
         function saveLocalState() {
             try {
+                localStorage.setItem("drainage_regions", JSON.stringify(state.regions));
                 localStorage.setItem("drainage_users", JSON.stringify(state.users));
                 localStorage.setItem("drainage_directorates", JSON.stringify(state.directorates));
                 localStorage.setItem("drainage_engineerings", JSON.stringify(state.engineerings));
@@ -1148,7 +1196,7 @@
             }
         }
 
-        // ==================== تغییر كلمة المرور ====================
+        // ==================== تغيير كلمة المرور ====================
         function openPasswordModal() {
             const modal = document.getElementById("password-modal");
             const form = document.getElementById("change-password-form");
@@ -1302,13 +1350,59 @@
                 const res = await fetch(`${state.gasUrl}?action=getAll`);
                 const data = await res.json();
                 if (data.status === "success") {
-                    if (Array.isArray(data.users) && data.users.length > 0) state.users = data.users;
-                    if (Array.isArray(data.directorates) && data.directorates.length > 0) state.directorates = data.directorates;
-                    if (Array.isArray(data.engineerings) && data.engineerings.length > 0) state.engineerings = data.engineerings;
-                    if (Array.isArray(data.targets) && data.targets.length > 0) state.targets = data.targets;
-                    if (Array.isArray(data.activities)) state.activities = data.activities;
+                    // 1. تحميل جدول Regions أولًا لترجمة REG_1..REG_6 بدقة
+                    if (Array.isArray(data.regions) && data.regions.length > 0) {
+                        state.regions = data.regions.map(r => ({
+                            id: String(r.id || "").trim(),
+                            name: String(r.name || "").trim(),
+                            isActive: r.isActive !== false
+                        }));
+                    }
+                    if (Array.isArray(data.users) && data.users.length > 0) {
+                        state.users = data.users.map(u => ({
+                            ...u,
+                            regionId: normalizeRegionName(u.regionId),
+                            dirId: String(u.dirId || "").trim()
+                        }));
+                    }
+                    if (Array.isArray(data.directorates) && data.directorates.length > 0) {
+                        state.directorates = data.directorates.map(d => ({
+                            ...d,
+                            id: String(d.id || "").trim(),
+                            rawRegionId: String(d.regionId || "").trim(),
+                            regionId: normalizeRegionName(d.regionId),
+                            name: String(d.name || "").trim(),
+                            isActive: d.isActive !== false
+                        }));
+                    }
+                    if (Array.isArray(data.engineerings) && data.engineerings.length > 0) {
+                        state.engineerings = data.engineerings.map(eng => ({
+                            ...eng,
+                            id: String(eng.id || "").trim(),
+                            dirId: String(eng.dirId || "").trim(),
+                            name: String(eng.name || "").trim(),
+                            isActive: eng.isActive !== false
+                        }));
+                    }
+                    if (Array.isArray(data.targets) && data.targets.length > 0) {
+                        state.targets = data.targets.map(t => ({
+                            regionId: normalizeRegionName(t.regionId),
+                            monthlyTarget: Number(t.monthlyTarget) || 0
+                        }));
+                    }
+                    if (Array.isArray(data.activities)) {
+                        state.activities = data.activities.map(a => ({
+                            ...a,
+                            regionId: normalizeRegionName(a.regionId),
+                            dirId: String(a.dirId || "").trim(),
+                            engId: String(a.engId || "").trim()
+                        }));
+                    }
                     saveLocalState();
-                    if (state.currentUser) refreshAllViews();
+                    if (state.currentUser) {
+                        populateDropdownsByRole();
+                        refreshAllViews();
+                    }
                     showToast("تمت المزامنة مع Google Sheets بنجاح", "success");
                 }
             } catch (err) {
@@ -1429,6 +1523,9 @@
             try { populateDropdownsByRole(); } catch (e) { console.error(e); }
             try { updateSyncBadge(); } catch (e) { console.error(e); }
             try { refreshAllViews(); } catch (e) { console.error(e); }
+            if (state.gasUrl) {
+                syncFromGoogleSheet();
+            }
         }
 
         function logoutUser() {
@@ -1454,13 +1551,15 @@
         }
 
         function getDirectorateName(dirId) {
-            const d = state.directorates.find(x => x.id === dirId);
+            const cleanId = String(dirId || "").trim();
+            const d = state.directorates.find(x => String(x.id || "").trim() === cleanId);
             return d ? d.name : "إدارة عامة";
         }
 
         function getEngineeringName(engId) {
-            if (!engId) return "";
-            const e = state.engineerings.find(x => x.id === engId);
+            const cleanId = String(engId || "").trim();
+            if (!cleanId) return "";
+            const e = state.engineerings.find(x => String(x.id || "").trim() === cleanId);
             return e ? e.name : "";
         }
 
@@ -1517,8 +1616,9 @@
         function populateDropdownsByRole() {
             const u = state.currentUser;
             const isTopAdmin = isTopLevelAdmin(u.role);
+            const activeRegions = getActiveRegionNames();
             const allowedRegions = isTopAdmin
-                ? DEFAULT_REGIONS
+                ? activeRegions
                 : [normalizeRegionName(u.regionId)];
 
             // قائمة الأقاليم في نموذج التسجيل
@@ -1555,25 +1655,26 @@
 
         function onActRegionChange() {
             const u = state.currentUser;
-            const reg = document.getElementById("act-region").value;
-            let dirs = state.directorates.filter(d => normalizeRegionName(d.regionId) === reg && d.isActive !== false);
+            const reg = normalizeRegionName(document.getElementById("act-region").value);
+            let dirs = state.directorates.filter(d => d.isActive !== false && isDirectorateInRegion(d, reg));
             if (u.role === "directorate_user") {
-                dirs = dirs.filter(d => d.id === u.dirId);
+                const userDirId = String(u.dirId || "").trim();
+                dirs = dirs.filter(d => String(d.id || "").trim() === userDirId);
             }
             const dirSel = document.getElementById("act-dir");
             dirSel.innerHTML = dirs.length
-                ? dirs.map(d => `<option value="${d.id}">${d.name}</option>`).join("")
-                : `<option value="">لا توجد إدارات مسجلة</option>`;
+                ? dirs.map(d => `<option value="${String(d.id).trim()}">${d.name}</option>`).join("")
+                : `<option value="">لا توجد إدارات مسجلة لهذا الإقليم</option>`;
             dirSel.disabled = (u.role === "directorate_user");
             onActDirChange();
         }
 
         function onActDirChange() {
-            const dirId = document.getElementById("act-dir").value;
-            const engs = state.engineerings.filter(e => e.dirId === dirId && e.isActive !== false);
+            const dirId = String(document.getElementById("act-dir").value || "").trim();
+            const engs = state.engineerings.filter(e => String(e.dirId || "").trim() === dirId && e.isActive !== false);
             const engSel = document.getElementById("act-eng");
             engSel.innerHTML = `<option value="">-- على مستوى الإدارة العامة --</option>` +
-                engs.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
+                engs.map(e => `<option value="${String(e.id).trim()}">${e.name}</option>`).join("");
         }
 
         function refreshAllViews() {
@@ -1621,7 +1722,7 @@
             if (!container) return;
 
             const u = state.currentUser;
-            const regionsToShow = isTopLevelAdmin(u.role) ? DEFAULT_REGIONS : [normalizeRegionName(u.regionId)];
+            const regionsToShow = isTopLevelAdmin(u.role) ? getActiveRegionNames() : [normalizeRegionName(u.regionId)];
             const totalAll = validActs.length;
 
             container.innerHTML = regionsToShow.map(reg => {
@@ -1692,7 +1793,7 @@
             const ctx = document.getElementById("regionsChart");
             if (!ctx || typeof Chart === "undefined") return;
 
-            const labels = DEFAULT_REGIONS;
+            const labels = getActiveRegionNames();
             const counts = labels.map(r => validActs.filter(a => normalizeRegionName(a.regionId) === r).length);
 
             try {
@@ -2079,9 +2180,9 @@
 
             let dirs = state.directorates.filter(d => d.isActive !== false);
             if (u.role === "region_reviewer") {
-                dirs = dirs.filter(d => normalizeRegionName(d.regionId) === normalizeRegionName(u.regionId));
+                dirs = dirs.filter(d => isDirectorateInRegion(d, u.regionId));
             } else if (u.role === "directorate_user") {
-                dirs = dirs.filter(d => d.id === u.dirId);
+                dirs = dirs.filter(d => String(d.id || "").trim() === String(u.dirId || "").trim());
             }
 
             let sentWithAct = 0, sentNoAct = 0, missing = 0;
@@ -2492,7 +2593,7 @@
             });
 
             const canEdit = state.currentUser && (isTopLevelAdmin(state.currentUser.role) || state.currentUser.role === "region_reviewer");
-            const regionsList = selectedRegion ? [selectedRegion] : DEFAULT_REGIONS;
+            const regionsList = selectedRegion ? [selectedRegion] : getActiveRegionNames();
 
             const getVal = (key, autoVal) => {
                 if (officialFormsOverrides[key] !== undefined && officialFormsOverrides[key] !== "") {
@@ -3337,11 +3438,11 @@
             if (!sel) return;
             let dirs = state.directorates.filter(d => d.isActive !== false);
             if (u.role === "region_reviewer") {
-                dirs = dirs.filter(d => normalizeRegionName(d.regionId) === normalizeRegionName(u.regionId));
+                dirs = dirs.filter(d => isDirectorateInRegion(d, u.regionId));
             } else if (u.role === "directorate_user") {
-                dirs = dirs.filter(d => d.id === u.dirId);
+                dirs = dirs.filter(d => String(d.id || "").trim() === String(u.dirId || "").trim());
             }
-            sel.innerHTML = dirs.map(d => `<option value="${d.id}">${d.name} (${normalizeRegionName(d.regionId)})</option>`).join("");
+            sel.innerHTML = dirs.map(d => `<option value="${String(d.id).trim()}">${d.name} (${normalizeRegionName(d.regionId)})</option>`).join("");
         }
 
         document.getElementById("dir-form").addEventListener("submit", function (e) {
@@ -3454,11 +3555,11 @@
             if (!container) return;
 
             const u = state.currentUser;
-            const regionsToShow = isTopLevelAdmin(u.role) ? DEFAULT_REGIONS : [normalizeRegionName(u.regionId)];
+            const regionsToShow = isTopLevelAdmin(u.role) ? getActiveRegionNames() : [normalizeRegionName(u.regionId)];
 
             container.innerHTML = regionsToShow.map(reg => {
-                let dirs = state.directorates.filter(d => normalizeRegionName(d.regionId) === reg && d.isActive !== false);
-                if (u.role === "directorate_user") dirs = dirs.filter(d => d.id === u.dirId);
+                let dirs = state.directorates.filter(d => d.isActive !== false && isDirectorateInRegion(d, reg));
+                if (u.role === "directorate_user") dirs = dirs.filter(d => String(d.id || "").trim() === String(u.dirId || "").trim());
 
                 return `
                     <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
@@ -3504,7 +3605,7 @@
         function renderAdminSection() {
             const grid = document.getElementById("admin-region-targets-grid");
             if (grid) {
-                grid.innerHTML = DEFAULT_REGIONS.map(reg => {
+                grid.innerHTML = getActiveRegionNames().map(reg => {
                     const t = state.targets.find(x => normalizeRegionName(x.regionId) === reg);
                     const val = t ? t.monthlyTarget : 25;
                     return `
@@ -3518,7 +3619,7 @@
 
             const usrReg = document.getElementById("usr-region");
             if (usrReg) {
-                usrReg.innerHTML = `<option value="">-- كل الأقاليم --</option>` + DEFAULT_REGIONS.map(r => `<option value="${r}">${r}</option>`).join("");
+                usrReg.innerHTML = `<option value="">-- كل الأقاليم --</option>` + getActiveRegionNames().map(r => `<option value="${r}">${r}</option>`).join("");
             }
             onUserRoleFormChange();
             onUserRegionFormChange();
@@ -3540,108 +3641,76 @@
                         <td class="p-3 text-center space-x-1 space-x-reverse">
                             <button type="button" onclick="resetAnyUserPassword('${u.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold">تغيير الباسورد</button>
                             ${u.id !== "u_admin"
-                                ? `<button type="button" onclick="deleteUserAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">حذف</button>`
+                                ? `<button type="button" id="btn-del-user-${u.id}" onclick="deleteUserAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">حذف</button>`
                                 : `<span class="text-[11px] text-slate-400">أساسي</span>`}
                         </td>
                     </tr>
                 `).join("");
             }
         }
-
-        function saveRegionTargetsFromAdmin() {
-            const inputs = document.querySelectorAll("[data-reg-target]");
-            const newTargets = [];
-            inputs.forEach(inp => {
-                newTargets.push({
-                    regionId: inp.dataset.regTarget,
-                    monthlyTarget: Math.max(0, Number(inp.value) || 0)
-                });
-            });
-            state.targets = newTargets;
-            saveLocalState();
-            pushToGoogleSheet("saveTargets", newTargets);
-            renderDashboard();
-            showToast("تم حفظ مستهدفات الأقاليم بنجاح", "success");
-        }
-
-        function onUserRegionFormChange() {
-            const reg = document.getElementById("usr-region")?.value || "";
-            const dirSel = document.getElementById("usr-dir");
-            if (!dirSel) return;
-            const dirs = state.directorates.filter(d => !reg || normalizeRegionName(d.regionId) === reg);
-            dirSel.innerHTML = `<option value="">-- بدون إدارة محددة --</option>` + dirs.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
-        }
-
-        function onUserRoleFormChange() {
-            const role = document.getElementById("usr-role").value;
-            const isTop = isTopLevelAdmin(role);
-            document.getElementById("usr-region").disabled = isTop;
-            document.getElementById("usr-dir").disabled = role !== "directorate_user";
-        }
-
-        document.getElementById("user-form").addEventListener("submit", function (e) {
-            e.preventDefault();
-            const fullName = String(document.getElementById("usr-fullname").value || "").trim();
-            const username = String(document.getElementById("usr-username").value || "").trim();
-            const passwordHash = String(document.getElementById("usr-password").value || "").trim();
-            const role = document.getElementById("usr-role").value;
-            const regionId = normalizeRegionName(document.getElementById("usr-region").value);
-            const dirId = document.getElementById("usr-dir").value;
-
-            if (state.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
-                showToast("اسم المستخدم مسجل مسبقًا", "error");
+// ... existing code ... -->
+        async function deleteUserAccount(id) {
+            if (!isTopLevelAdmin(state.currentUser?.role)) {
+                showToast("عذرًا، لا تملك صلاحية حذف حسابات المستخدمين.", "error");
                 return;
             }
 
-            const newUser = {
-                id: "u_" + Date.now(),
-                fullName,
-                username,
-                passwordHash,
-                role,
-                regionId: isTopLevelAdmin(role) ? "" : regionId,
-                dirId: role === "directorate_user" ? dirId : "",
-                isActive: true
-            };
-            state.users.push(newUser);
-            saveLocalState();
-            pushToGoogleSheet("saveUser", newUser);
-            document.getElementById("user-form").reset();
-            renderAdminSection();
-            showToast("تم إضافة حساب المستخدم بنجاح", "success");
-        });
+            const targetUser = state.users.find(u => String(u.id || "").trim() === String(id || "").trim());
+            if (!targetUser) {
+                showToast("تعذر العثور على بيانات الحساب المطلوب حذفه.", "error");
+                return;
+            }
 
-        function deleteUserAccount(id) {
-            state.users = state.users.filter(u => u.id !== id);
-            saveLocalState();
-            renderAdminSection();
-            showToast("تم حذف الحساب", "info");
+            if (targetUser.id === "u_admin" || String(targetUser.id) === String(state.currentUser?.id)) {
+                showToast("لا يمكن حذف حساب مدير النظام الأساسي أو الحساب النشط حاليًا.", "error");
+                return;
+            }
+
+            const btn = document.getElementById(`btn-del-user-${targetUser.id}`);
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = "جاري الحذف...";
+            }
+
+            try {
+                // إذا كان الربط السحابي مع Google Sheets مفعّلًا: نحذف الصف أولًا من ورقة Users ثم نعيد تحميل القائمة
+                if (state.gasUrl) {
+                    const res = await fetch(state.gasUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify({
+                            action: "deleteUser",
+                            payload: {
+                                id: String(targetUser.id || "").trim(),
+                                username: String(targetUser.username || "").trim()
+                            }
+                        })
+                    });
+
+                    const result = await res.json();
+                    if (result.status !== "success") {
+                        throw new Error(result.message || "فشل حذف الحساب من Google Sheets.");
+                    }
+
+                    // إعادة تحميل قائمة المستخدمين والبيانات المحدثة من Google Sheets
+                    await syncFromGoogleSheet();
+                    renderAdminSection();
+                    showToast(`تم حذف حساب (${targetUser.fullName}) من Google Sheets وتحديث القائمة بنجاح.`, "success");
+                } else {
+                    // في حالة العمل بالتخزين المحلي دون ربط سحابي
+                    state.users = state.users.filter(u => String(u.id || "").trim() !== String(targetUser.id || "").trim());
+                    saveLocalState();
+                    renderAdminSection();
+                    showToast(`تم حذف حساب (${targetUser.fullName}) من المنظومة المحلية بنجاح.`, "success");
+                }
+            } catch (err) {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = "حذف";
+                }
+                showToast(`فشل حذف الحساب: ${err.message || "تعذر الاتصال بـ Google Sheets"}`, "error");
+            }
         }
 
         // ==================== التشغيل الفوري عند تحميل الصفحة ====================
-        function initApp() {
-            const loginScreen = document.getElementById("login-screen");
-            const appScreen = document.getElementById("app-screen");
-            if (loginScreen) loginScreen.classList.remove("hidden");
-            if (appScreen) appScreen.classList.add("hidden");
-
-            loadLocalState();
-            updateSyncBadge();
-            renderLoginQrCode();
-            try {
-                const savedSession = sessionStorage.getItem("drainage_session_user");
-                if (savedSession) {
-                    state.currentUser = JSON.parse(savedSession);
-                    enterApp();
-                }
-            } catch (e) {}
-        }
-
-        if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", initApp);
-        } else {
-            initApp();
-        }
-    </script>
-</body>
-</html>
+// ... existing code ... -->
